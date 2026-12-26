@@ -58,11 +58,16 @@
   .f-cuerpo h3 { font-size:1rem; margin:1.15rem 0 .2rem; color:var(--oro); }
   .f-cuerpo p { margin:0; max-width:42rem; }
   .historia { font-size:1.1rem; line-height:1.55; margin-top:.9rem !important; }
-  .hablar { background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:.1rem .9rem .8rem; margin-top:1.15rem; }
-  .hablar h3 { margin-top:.7rem; }
-  .hablar dl, .datos { margin:.3rem 0 0; display:grid; grid-template-columns:auto 1fr; gap:.25rem .8rem; }
-  .hablar dt, .datos dt { color:var(--mute); }
-  .hablar dd, .datos dd { margin:0; }
+  .piensa { margin-top:.45rem !important; }
+  .da { background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:.1rem .9rem .8rem; margin-top:1.15rem; }
+  .da h3 { margin-top:.7rem; }
+  .da dl { margin:.3rem 0 0; }
+  .da dt { font-weight:600; margin-top:.55rem; }
+  .da dd { margin:0; color:#d8ccbd; }
+  .da .f-meta { margin-top:.6rem; font-size:.9rem; }
+  .datos { margin:.3rem 0 0; display:grid; grid-template-columns:auto 1fr; gap:.25rem .8rem; }
+  .datos dt { color:var(--mute); }
+  .datos dd { margin:0; }
   .f-cuerpo ul { margin:.2rem 0 0; padding-left:1.1rem; }
   .voto { margin-top:1.3rem; border-top:1px solid var(--line); padding-top:1rem; }
   .voto .tres { display:grid; grid-template-columns:repeat(3, 1fr); gap:.45rem; }
@@ -100,13 +105,11 @@
       <p>Abre cada ficha y di si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat.</p>
     </header>
     <details class="explica">
-      <summary>🗣️ Hablar en vez de pelear: cómo funcionaría</summary>
+      <summary>🗣️ Con quién se habla y con quién se pelea</summary>
       <ol>
-        <li><b>La condición está oculta.</b> Cada uno tiene la suya: no haber matado a nadie, ser amigo de un errante, no haber talado ese día. El juego no la dice; se descubre.</li>
-        <li><b>Si la cumples al llegar, no hay pelea.</b> Sale una escena corta y eliges entre dos o tres respuestas, como con los errantes.</li>
-        <li><b>Una mala respuesta acaba en pelea.</b> Hablar no es el camino fácil.</li>
-        <li><b>El premio es otro.</b> Peleando ganas material, experiencia y título. Hablando ganas historia, un favor o algo único.</li>
-        <li><b>Una cosa o la otra.</b> Con quien has hablado no se pelea hasta que vuelva a salir.</li>
+        <li><b>Jefes, minijefes y enemigos: siempre se pelea.</b> Algunos te dicen una frase antes de empezar, y nada más.</li>
+        <li><b>Errantes: se habla.</b> Te los cruzas en una salida y eliges qué contestar. Según lo que digas, os hacéis amigos o enemigos.</li>
+        <li><b>Vecinos: se habla.</b> Te cuentan cosas del sitio.</li>
       </ol>
     </details>
   </div>
@@ -146,7 +149,7 @@ function dibujos(f, ancho, alto, dir = 1) {
   return dibujo(f.img, 0, 0, dir, k) + dibujo(f.img2, 0, 0, dir, k);
 }
 const esCara = (f) => f.img && f.img.n === 1;
-const sub = (f) => [f.nivel ? `Nivel ${f.nivel}` : '', f.clase ?? ''].filter(Boolean).join(' · ') || f.caracter || '';
+const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}` : '', f.clase ?? ''].filter(Boolean).join(' · ') || f.caracter || '';
 
 function pintaRejilla() {
   const q = $('#busca').value.trim().toLowerCase(), z = $('#zona').value, e = $('#estado').value;
@@ -154,7 +157,7 @@ function pintaRejilla() {
   lista = D.fichas.filter((f) => (q ? limpia(f.nombre).includes(limpia(q)) : f.grupo === grupo) && (!z || f.bioma?.includes(z) || f.bioma?.includes('todas')) && (!e || (e === 'voto' ? !votos[f.id]?.v : f.estado === e)));
   $('#rejilla').innerHTML = lista.map((f, i) => `<button type="button" class="carta" data-i="${i}">
     <div class="escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, 156, 148) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${votos[f.id]?.v ? `<span class="marca" title="${VOTO[votos[f.id].v][1]}">${VOTO[votos[f.id].v][0]}</span>` : ''}</div>
-    <div class="txt"><b>${esc(f.nombre)}</b><span>${esc(sub(f))}</span><span>${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}</span>${f.hablar ? '<span>🗣️ Se le puede hablar</span>' : ''}</div></button>`).join('');
+    <div class="txt"><b>${esc(f.nombre)}</b><span>${esc(sub(f))}</span><span>${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}</span>${f.premio ? `<span>🎁 ${esc(f.premio[0])}</span>` : ''}${f.charla || (f.grupo === 'vecino' && f.dice) ? '<span>🗣️ Se habla</span>' : ''}</div></button>`).join('');
   $('#vacio').hidden = lista.length > 0;
   document.querySelectorAll('#grupos .chip').forEach((b) => b.setAttribute('aria-pressed', String(!q && b.dataset.g === grupo)));
   cuenta();
@@ -167,19 +170,33 @@ function cuenta() {
 }
 const bloque = (t, x) => (x ? `<h3>${t}</h3><p>${esc(x)}</p>` : '');
 const frases = (t, l) => (l?.length ? `<h3>${t}</h3><ul>${l.map((x) => `<li>«${esc(x)}»</li>`).join('')}</ul>` : '');
+/** Jefes, minijefes e ideas (Vacas, 26-dic): cómo pelea, su historia, dónde está y qué te da. */
+function fichaCombate(f, sitios, zonas) {
+  const da = [f.premio && [...f.premio], f.titulo && [`Título: ${f.titulo[0]}`, f.titulo[1]], f.suelta && ['Materiales', f.suelta.join(', ')]].filter(Boolean);
+  return `${bloque('⚔️ Cómo pelea', f.pelea)}${f.pregunta ? `<p class="piensa"><b>Antes de ir:</b> ${esc(f.pregunta)}</p>` : ''}
+  <h3>📖 Su historia</h3><p>${esc(f.historia)}</p>${f.quiere ? `<p class="piensa"><b>Qué quiere:</b> ${esc(f.quiere)}</p>` : ''}
+  <h3>📍 Dónde está</h3><p>${esc([sitios, zonas && zonas !== sitios ? zonas : '', f.nivel ? (/^\d/.test(f.nivel) ? `nivel ${f.nivel}` : `nivel: ${f.nivel.toLowerCase()}`) : ''].filter(Boolean).join(' · '))}</p>${f.pista ? `<p class="piensa"><b>La pista:</b> ${esc(f.pista)}</p>` : ''}
+  <div class="da"><h3>🎁 Qué te da</h3><dl>${da.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${f.premio_ya ? '' : '<p class="f-meta">Premio propuesto: falta programarlo y ajustar las cifras.</p>'}</div>
+  ${bloque('Antes de pelear', f.antes)}${bloque('Cuando cae', f.cae)}${bloque('💡 Qué le cambiaría', f.cambio)}${bloque('De dónde sale', f.raiz)}${bloque('De quién fue la idea', f.idea)}${bloque('Nota', f.notas)}`;
+}
+function fichaGente(f) {
+  const c = f.charla;
+  return `${f.historia ? `<p class="historia">${esc(f.historia)}</p>` : ''}${bloque('Lo que dice el Cronista', f.frase)}${bloque(f.caracter === 'Pacífico: no ataca si no le atacas' ? 'Qué hace' : 'Cómo pelea', f.pelea)}
+  ${c ? `<div class="da"><h3>🗣️ Hablar: un ejemplo</h3><p>${esc(c.gm)}</p><dl>${c.opciones.map(([t, s, r]) => `<dt>${s === 'sube' ? '💚' : '💔'} ${esc(t)}</dt><dd>${esc(r)}</dd>`).join('')}<dt>💔 No contestas</dt><dd>${esc(c.ignorar)}</dd></dl><p class="f-meta">💚 le caes mejor · 💔 le caes peor</p></div>` : ''}
+  ${f.amigo ? `<h3>🎁 Si os hacéis compañeros</h3><p>Tres encargos: «${esc(f.amigo.nombre)}». Ganas:</p><ul>${f.amigo.premios.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  ${frases(c ? 'Al cruzártelo te dice' : 'Lo que te dice', f.dice)}${bloque('Su secreto', f.secreto)}${bloque('Nota', f.notas)}`;
+}
 function pintaFicha() {
   const f = lista[abierta], v = votos[f.id] ?? {}, d = $('#ficha');
   const sitios = f.donde?.length > 5 ? `${f.donde.slice(0, 5).join(', ')} y ${f.donde.length - 5} sitios más` : f.donde?.join(', ');
-  const datos = [['Dónde', sitios], ['Zona', f.bioma?.filter((b) => D.zonas[b]).map((b) => D.zonas[b]).join(', ')], ['Nivel', f.nivel], ['Carácter', f.caracter], ['Le ganan', f.debil], ['Suelta', f.suelta?.join(', ')], ['Le gusta', f.gusta], ['Le ofende', f.ofende], ['Contra un jefe', f.ayuda], ['Se cruza con', f.conoce?.join(', ')]].filter((x) => x[1]);
+  const zonas = f.bioma?.filter((b) => D.zonas[b]).map((b) => D.zonas[b]).join(', '), combate = ['jefe', 'minijefe', 'idea'].includes(f.grupo);
+  const datos = [...(combate ? [] : [['Dónde', sitios], ['Zona', zonas], ['Nivel', f.nivel]]), ['Carácter', f.caracter], ['Le ganan', f.debil], ...(combate ? [] : [['Suelta', f.suelta?.join(', ')]]), ['Le gusta', f.gusta], ['Le ofende', f.ofende], ['Contra un jefe', f.ayuda], ['Se cruza con', f.conoce?.join(', ')]].filter((x) => x[1]);
   const hay = f.img && f.img.n > 1, alto = Math.min(innerHeight * 0.44, 330) - 40, ancho = Math.min(innerWidth, 760) - 40;
   d.innerHTML = `<div class="f-barra"><span><button type="button" data-ir="-1" aria-label="Anterior">←</button> <button type="button" data-ir="1" aria-label="Siguiente">→</button></span><button type="button" data-cierra>Cerrar</button></div>
   <${hay ? 'button type="button" data-gira aria-label="Girar el dibujo"' : 'div'} class="f-escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, ancho, alto, giro) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${hay ? '<span class="gira">Toca para girarlo</span>' : ''}</${hay ? 'button' : 'div'}>
   <div class="f-cuerpo"><h2 id="f-nombre" tabindex="-1" autofocus>${esc(f.nombre)}</h2>
   <p class="f-meta">${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}${f.clase ? ` · ${esc(f.clase)}` : ''}</p>
-  ${f.historia ? `<p class="historia">${esc(f.historia)}</p>` : ''}
-  ${bloque('Lo que dice el Cronista', f.frase)}${bloque('Qué quiere', f.quiere)}${bloque(f.caracter === 'Pacífico: no ataca si no le atacas' ? 'Qué hace' : 'Cómo pelea', f.pelea)}${bloque('💡 Qué le cambiaría', f.cambio)}${bloque('La pregunta antes de entrar', f.pregunta)}
-  ${f.hablar ? `<div class="hablar"><h3>🗣️ También se le puede hablar</h3><dl><dt>Si…</dt><dd>${esc(f.hablar.cuando)}</dd><dt>Pasa</dt><dd>${esc(f.hablar.pasa)}</dd><dt>Ganas</dt><dd>${esc(f.hablar.ganas)}</dd></dl></div>` : ''}
-  ${frases('Lo que te dice', f.dice)}${bloque('La pista en el mapa', f.pista)}${bloque('Cuando cae', f.cae)}${bloque('Su secreto', f.secreto)}${bloque('De dónde sale', f.raiz)}${bloque('De quién fue la idea', f.idea)}${bloque('Nota', f.notas)}
+  ${combate ? fichaCombate(f, sitios, zonas) : fichaGente(f)}
   ${datos.length ? `<h3>Datos</h3><dl class="datos">${datos.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}
   <div class="voto"><p class="yo">¿Entra? Yo diría: ${f.temporada === 'despues' ? '🕒 más adelante' : '✅ esta temporada'}.</p>
   <div class="tres" role="group" aria-label="¿Entra?">${Object.entries(VOTO).map(([k, [e, t]]) => `<button type="button" data-v="${k}" aria-pressed="${v.v === k}">${e}<br>${t}</button>`).join('')}</div>
