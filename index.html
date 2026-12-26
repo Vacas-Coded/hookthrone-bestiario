@@ -64,6 +64,8 @@
   .da dl { margin:.3rem 0 0; }
   .da dt { font-weight:600; margin-top:.55rem; }
   .da dd { margin:0; color:#d8ccbd; }
+  .da .objeto { float:right; margin:.1rem 0 .4rem .8rem; background:#26221d; border-radius:8px; padding:6px; }
+  .carta .gana { display:flex; align-items:center; gap:.35rem; }
   .da .f-meta { margin-top:.6rem; font-size:.9rem; }
   .datos { margin:.3rem 0 0; display:grid; grid-template-columns:auto 1fr; gap:.25rem .8rem; }
   .datos dt { color:var(--mute); }
@@ -91,6 +93,23 @@
   .explica summary { cursor:pointer; font-weight:600; min-height:28px; }
   .explica ol { margin:.5rem 0 0; padding-left:1.2rem; max-width:44rem; }
   .explica li + li { margin-top:.35rem; }
+  #decide { max-width:760px; padding:1rem 0; }
+  #decide h2 { font-size:1.25rem; margin:1.6rem 0 .6rem; }
+  .pregunta { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:1rem; margin-bottom:.9rem; }
+  .pregunta h3 { margin:0 0 .3rem; font-size:1.1rem; line-height:1.3; color:var(--oro); text-wrap:balance; }
+  .pregunta p { margin:0; }
+  .pregunta table { border-collapse:collapse; margin-top:.6rem; }
+  .pregunta th, .pregunta td { text-align:left; padding:.25rem 1.2rem .25rem 0; border-bottom:1px solid var(--line); }
+  .pregunta th { color:var(--mute); font-weight:400; }
+  .ver { display:flex; gap:.4rem; overflow-x:auto; margin-top:.7rem; padding:.2rem; }
+  .ver button { flex:0 0 88px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:.3rem; min-height:108px; background:var(--suelo); border:1px solid var(--line); border-radius:8px; padding:.35rem; overflow:hidden; }
+  .ver span { font-size:.78rem; line-height:1.15; }
+  .opciones { display:grid; gap:.45rem; margin-top:.8rem; }
+  .opciones button { text-align:left; background:var(--panel2); border:2px solid var(--line); border-radius:9px; padding:.6rem .75rem; min-height:48px; }
+  .opciones button span { display:block; color:var(--mute); font-size:.92rem; line-height:1.35; margin-top:.1rem; }
+  .opciones button[aria-pressed=true] { border-color:var(--si); background:#25301d; }
+  .opciones button[aria-pressed=true] span { color:#d5e0c8; }
+  .pregunta textarea { width:100%; margin-top:.6rem; min-height:2.9rem; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:.55rem; resize:vertical; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -102,7 +121,7 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>Abre cada ficha y di si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat.</p>
+      <p>Contesta en «Decidir» y di en cada ficha si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat.</p>
     </header>
     <details class="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
@@ -115,13 +134,13 @@
   </div>
   <div class="barra"><div class="ancho">
     <div class="fila" id="grupos" role="group" aria-label="Tipo"></div>
-    <div class="afinar">
+    <div class="afinar" id="afinar">
       <input id="busca" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre" autocomplete="off">
       <select id="zona" aria-label="Zona"></select>
       <select id="estado" aria-label="Estado"></select>
     </div>
   </div></div>
-  <main class="ancho"><div class="rejilla" id="rejilla"></div><p class="vacio" id="vacio" hidden>No hay nadie con esos filtros.</p></main>
+  <main class="ancho"><div id="decide" hidden></div><div class="rejilla" id="rejilla"></div><p class="vacio" id="vacio" hidden>No hay nadie con esos filtros.</p></main>
   <div class="pie"><div class="ancho"><p id="cuenta" role="status"></p><button type="button" id="abre-enviar">Enviar</button></div></div>
 </div>
 <dialog id="ficha" aria-labelledby="f-nombre"></dialog>
@@ -130,11 +149,11 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['idea', '💡 Ideas']];
+const GRUPOS = [['decidir', '❓ Decidir'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['idea', '💡 Ideas']];
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Esta temporada'], luego: ['🕒', 'Más adelante'], no: ['❌', 'Fuera'] };
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: vale para esta visita */ } } };
-let D, votos = guarda.lee('bestiario-votos', {}), grupo = 'jefe', lista = [], abierta = -1, giro = 1;
+let D, votos = guarda.lee('bestiario-votos', {}), grupo = 'decidir', lista = [], abierta = -1, giro = 1;
 
 const uri = (i) => `url(data:image/png;base64,${i.d})`;
 /** El dibujo a ×1, ×1,5, ×2…, que quepa en ancho × alto. Si van dos, los dos a la misma escala. */
@@ -151,20 +170,35 @@ function dibujos(f, ancho, alto, dir = 1) {
 const esCara = (f) => f.img && f.img.n === 1;
 const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}` : '', f.clase ?? ''].filter(Boolean).join(' · ') || f.caracter || '';
 
+const preguntas = () => D.decidir.flatMap((t) => t.preguntas);
+const contestadas = () => preguntas().filter((p) => votos['q_' + p.id]?.v).length;
+function pintaDecide() {
+  $('#decide').innerHTML = `<p class="f-meta">Míralas juntos y pulsad una respuesta en cada una. La marcada con 👍 es la que yo elegiría.</p>` + D.decidir.map((t) => `<h2>${esc(t.tema)}</h2>` + t.preguntas.map((p) => {
+    const v = votos['q_' + p.id] ?? {}, fs = (p.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
+    return `<section class="pregunta" data-q="${p.id}"><h3 id="t-${p.id}">${esc(p.titulo)}</h3><p>${esc(p.porque)}</p>
+    ${p.tabla ? `<table>${p.tabla.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${esc(c)}</td>` : `<th scope="col">${esc(c)}</th>`)).join('')}</tr>`).join('')}</table>` : ''}
+    ${fs.length ? `<div class="ver">${fs.map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ver a ${esc(f.nombre)}">${dibujos(f, 64, 60)}<span>${esc(f.nombre.split(',')[0])}</span></button>`).join('')}</div>` : ''}
+    <div class="opciones" role="group" aria-labelledby="t-${p.id}">${p.opciones.map(([a, b], i) => `<button type="button" data-o="${i}" aria-pressed="${v.v === 'ABCDE'[i]}"><b>${'ABCDE'[i]}. ${esc(a)}${i ? '' : ' 👍'}</b>${b ? `<span>${esc(b)}</span>` : ''}</button>`).join('')}</div>
+    <textarea data-nota placeholder="Otra cosa, o un matiz (opcional)" aria-label="Nota: ${esc(p.titulo)}">${esc(v.t)}</textarea></section>`;
+  }).join('')).join('');
+}
 function pintaRejilla() {
   const q = $('#busca').value.trim().toLowerCase(), z = $('#zona').value, e = $('#estado').value;
   const limpia = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  lista = D.fichas.filter((f) => (q ? limpia(f.nombre).includes(limpia(q)) : f.grupo === grupo) && (!z || f.bioma?.includes(z) || f.bioma?.includes('todas')) && (!e || (e === 'voto' ? !votos[f.id]?.v : f.estado === e)));
-  $('#rejilla').innerHTML = lista.map((f, i) => `<button type="button" class="carta" data-i="${i}">
+  const dec = grupo === 'decidir' && !q;
+  $('#decide').hidden = !dec; $('#afinar').hidden = dec; $('#rejilla').hidden = dec;
+  if (dec) { lista = []; pintaDecide(); $('#rejilla').innerHTML = ''; }
+  else lista = D.fichas.filter((f) => (q ? limpia(f.nombre).includes(limpia(q)) : f.grupo === grupo) && (!z || f.bioma?.includes(z) || f.bioma?.includes('todas')) && (!e || (e === 'voto' ? !votos[f.id]?.v : f.estado === e)));
+  if (!dec) $('#rejilla').innerHTML = lista.map((f, i) => `<button type="button" class="carta" data-i="${i}">
     <div class="escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, 156, 148) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${votos[f.id]?.v ? `<span class="marca" title="${VOTO[votos[f.id].v][1]}">${VOTO[votos[f.id].v][0]}</span>` : ''}</div>
-    <div class="txt"><b>${esc(f.nombre)}</b><span>${esc(sub(f))}</span><span>${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}</span>${f.premio ? `<span>🎁 ${esc(f.premio[0])}</span>` : ''}${f.charla || (f.grupo === 'vecino' && f.dice) ? '<span>🗣️ Se habla</span>' : ''}</div></button>`).join('');
-  $('#vacio').hidden = lista.length > 0;
+    <div class="txt"><b>${esc(f.nombre)}</b><span>${esc(sub(f))}</span><span>${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}</span>${f.premio ? `<span class="gana">${dibujo(f.icono, 24, 24)}${esc(f.premio[0])}</span>` : ''}${f.charla || (f.grupo === 'vecino' && f.dice) ? '<span>🗣️ Se habla</span>' : ''}</div></button>`).join('');
+  $('#vacio').hidden = dec || lista.length > 0;
   document.querySelectorAll('#grupos .chip').forEach((b) => b.setAttribute('aria-pressed', String(!q && b.dataset.g === grupo)));
   cuenta();
 }
 function cuenta() {
   const n = Object.values(votos).filter((v) => v.v || v.t).length, g = D.fichas.filter((f) => f.grupo === grupo), h = g.filter((f) => votos[f.id]?.v).length;
-  $('#cuenta').textContent = `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
+  $('#cuenta').textContent = grupo === 'decidir' ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
   $('#abre-enviar').disabled = !n;
   $('#abre-enviar').textContent = n ? `Enviar (${n})` : 'Enviar';
 }
@@ -176,7 +210,7 @@ function fichaCombate(f, sitios, zonas) {
   return `${bloque('⚔️ Cómo pelea', f.pelea)}${f.pregunta ? `<p class="piensa"><b>Antes de ir:</b> ${esc(f.pregunta)}</p>` : ''}
   <h3>📖 Su historia</h3><p>${esc(f.historia)}</p>${f.quiere ? `<p class="piensa"><b>Qué quiere:</b> ${esc(f.quiere)}</p>` : ''}
   <h3>📍 Dónde está</h3><p>${esc([sitios, zonas && zonas !== sitios ? zonas : '', f.nivel ? (/^\d/.test(f.nivel) ? `nivel ${f.nivel}` : `nivel: ${f.nivel.toLowerCase()}`) : ''].filter(Boolean).join(' · '))}</p>${f.pista ? `<p class="piensa"><b>La pista:</b> ${esc(f.pista)}</p>` : ''}
-  <div class="da"><h3>🎁 Qué te da</h3><dl>${da.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${f.premio_ya ? '' : '<p class="f-meta">Premio propuesto: falta programarlo y ajustar las cifras.</p>'}</div>
+  <div class="da"><h3>🎁 Qué te da</h3>${f.icono ? `<div class="objeto">${dibujo(f.icono, 72, 72)}</div>` : ''}<dl>${da.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${f.premio_ya ? '' : '<p class="f-meta">Premio propuesto: falta programarlo y ajustar las cifras.</p>'}</div>
   ${bloque('Antes de pelear', f.antes)}${bloque('Cuando cae', f.cae)}${bloque('💡 Qué le cambiaría', f.cambio)}${bloque('De dónde sale', f.raiz)}${bloque('De quién fue la idea', f.idea)}${bloque('Nota', f.notas)}`;
 }
 function fichaGente(f) {
@@ -206,7 +240,8 @@ function abre(i) { abierta = (i + lista.length) % lista.length; giro = 1; pintaF
 function pon(id, cambio) { votos[id] = { ...votos[id], ...cambio }; if (!votos[id].v && !votos[id].t) delete votos[id]; guarda.pon('bestiario-votos', votos); cuenta(); }
 function texto() {
   const de = (k) => D.fichas.filter((f) => votos[f.id]?.v === k), notas = D.fichas.filter((f) => votos[f.id]?.t);
-  return ['BESTIARIO · mis respuestas', ...Object.entries(VOTO).map(([k, [e, t]]) => (de(k).length ? `${e} ${t} (${de(k).length}): ${de(k).map((f) => f.nombre).join(', ')}` : '')), ...(notas.length ? ['🔧 Cambios:', ...notas.map((f) => `- ${f.nombre}: ${votos[f.id].t}`)] : [])].filter(Boolean).join('\n');
+  const dec = preguntas().filter((p) => votos['q_' + p.id]).map((p) => { const r = votos['q_' + p.id]; return `- ${p.titulo}${p.num ? ` [${p.num}]` : ''} ${r.v ? `${r.v}. ${p.opciones['ABCDE'.indexOf(r.v)][0]}` : ''}${r.t ? ` (${r.t})` : ''}`; });
+  return ['BESTIARIO · mis respuestas', ...(dec.length ? ['❓ Decisiones:', ...dec] : []), ...Object.entries(VOTO).map(([k, [e, t]]) => (de(k).length ? `${e} ${t} (${de(k).length}): ${de(k).map((f) => f.nombre).join(', ')}` : '')), ...(notas.length ? ['🔧 Cambios:', ...notas.map((f) => `- ${f.nombre}: ${votos[f.id].t}`)] : [])].filter(Boolean).join('\n');
 }
 function abreEnviar() {
   const t = texto(), d = $('#enviar');
@@ -217,13 +252,22 @@ function abreEnviar() {
   $('#borra').onclick = () => { if (confirm('¿Borrar todas tus respuestas?')) { votos = {}; guarda.pon('bestiario-votos', votos); d.close(); pintaRejilla(); } };
 }
 function arranca() {
-  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${D.fichas.filter((f) => f.grupo === g).length}</small></button>`).join('');
+  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${g === 'decidir' ? preguntas().length : D.fichas.filter((f) => f.grupo === g).length}</small></button>`).join('');
   $('#zona').innerHTML = '<option value="">Todas las zonas</option>' + Object.entries(D.zonas).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
   $('#estado').innerHTML = '<option value="">Todo</option><option value="voto">Sin decidir</option>' + Object.entries(ESTADO).map(([k, [e, t]]) => `<option value="${k}">${e} ${t}</option>`).join('');
   $('#grupos').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { grupo = b.dataset.g; $('#busca').value = ''; pintaRejilla(); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
   $('#busca').oninput = pintaRejilla; $('#zona').onchange = pintaRejilla; $('#estado').onchange = pintaRejilla;
   $('#rejilla').onclick = (e) => { const b = e.target.closest('.carta'); if (b) abre(Number(b.dataset.i)); };
   $('#abre-enviar').onclick = abreEnviar;
+  $('#decide').onclick = (e) => {
+    const b = e.target.closest('button'), id = e.target.closest('[data-q]')?.dataset.q;
+    if (!b || !id) return;
+    const p = preguntas().find((x) => x.id === id);
+    if (b.dataset.ver) { lista = p.fichas.map((i) => D.fichas.find((f) => f.id === i)); return abre(Number(b.dataset.ver)); }
+    const l = 'ABCDE'[b.dataset.o]; pon('q_' + id, { v: votos['q_' + id]?.v === l ? '' : l });
+    b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(votos['q_' + id]?.v === 'ABCDE'[x.dataset.o])));
+  };
+  $('#decide').oninput = (e) => pon('q_' + e.target.closest('[data-q]').dataset.q, { t: e.target.value.trim() });
   const f = $('#ficha');
   f.onclick = (e) => {
     const b = e.target.closest('button');
@@ -235,7 +279,7 @@ function arranca() {
   };
   f.oninput = (e) => { if (e.target.id === 'nota') pon(lista[abierta].id, { t: e.target.value.trim() }); };
   f.onkeydown = (e) => { if (e.target.id === 'nota') return; if (e.key === 'ArrowRight') abre(abierta + 1); if (e.key === 'ArrowLeft') abre(abierta - 1); };
-  f.onclose = pintaRejilla;
+  f.onclose = () => { const y = scrollY; pintaRejilla(); if (grupo === 'decidir') scrollTo(0, y); };
   $('#enviar').onclick = (e) => { if (e.target === e.currentTarget || e.target.dataset.cierra !== undefined) e.currentTarget.close(); };
   $('#todo').hidden = false;
   pintaRejilla();
