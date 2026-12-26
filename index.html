@@ -110,6 +110,11 @@
   .opciones button[aria-pressed=true] { border-color:var(--si); background:#25301d; }
   .opciones button[aria-pressed=true] span { color:#d5e0c8; }
   .pregunta textarea { width:100%; margin-top:.6rem; min-height:2.9rem; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:.55rem; resize:vertical; }
+  .cerrada .resp { margin-top:.2rem; font-weight:600; }
+  .cerrada blockquote { margin:.6rem 0 0; padding:.1rem 0 .1rem .8rem; border-left:3px solid var(--si); color:#d8ccbd; }
+  .cerrada .sigue { margin-top:.6rem; }
+  .cerrada details { margin-top:.6rem; color:var(--mute); }
+  .cerrada summary { cursor:pointer; min-height:28px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -121,7 +126,7 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>Contesta en «Decidir» y di en cada ficha si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat.</p>
+      <p>Contesta en «Decidir» y di en cada ficha si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat. Lo que ya está contestado pasa a «Cosas cerradas».</p>
     </header>
     <details class="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
@@ -149,7 +154,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['decidir', '❓ Decidir'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['idea', '💡 Ideas']];
+const GRUPOS = [['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['idea', '💡 Ideas']];
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Esta temporada'], luego: ['🕒', 'Más adelante'], no: ['❌', 'Fuera'] };
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: vale para esta visita */ } } };
@@ -171,7 +176,17 @@ const esCara = (f) => f.img && f.img.n === 1;
 const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}` : '', f.clase ?? ''].filter(Boolean).join(' · ') || f.caracter || '';
 
 const preguntas = () => D.decidir.flatMap((t) => t.preguntas);
+const cerradas = () => D.cerradas.flatMap((t) => t.preguntas);
 const contestadas = () => preguntas().filter((p) => votos['q_' + p.id]?.v).length;
+function pintaCerradas() {
+  $('#decide').innerHTML = `<p class="f-meta">Lo que ya habéis contestado y qué pasa con ello. Si algo no es así, dilo en el chat y vuelve a «Decidir».</p>` + D.cerradas.map((t) => `<h2>${esc(t.tema)}</h2>` + t.preguntas.map((p) => {
+    const fs = (p.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
+    return `<section class="pregunta cerrada" data-q="${p.id}"><h3>${esc(p.titulo)}</h3><p class="resp">✅ ${esc(p.respuesta)}</p>
+    ${p.dicho ? `<blockquote>«${esc(p.dicho)}»</blockquote>` : ''}<p class="sigue"><b>Ahora:</b> ${esc(p.sigue)}</p>
+    ${fs.length ? `<div class="ver">${fs.map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ver a ${esc(f.nombre)}">${dibujos(f, 64, 60)}<span>${esc(f.nombre.split(',')[0])}</span></button>`).join('')}</div>` : ''}
+    <details><summary>Qué se preguntaba</summary><p>${esc(p.porque)}</p></details><p class="f-meta">${esc(p.quien)}</p></section>`;
+  }).join('')).join('');
+}
 function pintaDecide() {
   $('#decide').innerHTML = `<p class="f-meta">Míralas juntos y pulsad una respuesta en cada una. La marcada con 👍 es la que yo elegiría.</p>` + D.decidir.map((t) => `<h2>${esc(t.tema)}</h2>` + t.preguntas.map((p) => {
     const v = votos['q_' + p.id] ?? {}, fs = (p.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
@@ -185,9 +200,9 @@ function pintaDecide() {
 function pintaRejilla() {
   const q = $('#busca').value.trim().toLowerCase(), z = $('#zona').value, e = $('#estado').value;
   const limpia = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const dec = grupo === 'decidir' && !q;
+  const dec = (grupo === 'decidir' || grupo === 'cerradas') && !q;
   $('#decide').hidden = !dec; $('#afinar').hidden = dec; $('#rejilla').hidden = dec;
-  if (dec) { lista = []; pintaDecide(); $('#rejilla').innerHTML = ''; }
+  if (dec) { lista = []; if (grupo === 'decidir') pintaDecide(); else pintaCerradas(); $('#rejilla').innerHTML = ''; }
   else lista = D.fichas.filter((f) => (q ? limpia(f.nombre).includes(limpia(q)) : f.grupo === grupo) && (!z || f.bioma?.includes(z) || f.bioma?.includes('todas')) && (!e || (e === 'voto' ? !votos[f.id]?.v : f.estado === e)));
   if (!dec) $('#rejilla').innerHTML = lista.map((f, i) => `<button type="button" class="carta" data-i="${i}">
     <div class="escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, 156, 148) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${votos[f.id]?.v ? `<span class="marca" title="${VOTO[votos[f.id].v][1]}">${VOTO[votos[f.id].v][0]}</span>` : ''}</div>
@@ -197,8 +212,8 @@ function pintaRejilla() {
   cuenta();
 }
 function cuenta() {
-  const n = Object.values(votos).filter((v) => v.v || v.t).length, g = D.fichas.filter((f) => f.grupo === grupo), h = g.filter((f) => votos[f.id]?.v).length;
-  $('#cuenta').textContent = grupo === 'decidir' ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
+  const ya = new Set(cerradas().map((p) => 'q_' + p.id)), n = Object.entries(votos).filter(([k, v]) => !ya.has(k) && (v.v || v.t)).length, g = D.fichas.filter((f) => f.grupo === grupo), h = g.filter((f) => votos[f.id]?.v).length;
+  $('#cuenta').textContent = grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'decidir' ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
   $('#abre-enviar').disabled = !n;
   $('#abre-enviar').textContent = n ? `Enviar (${n})` : 'Enviar';
 }
@@ -252,7 +267,7 @@ function abreEnviar() {
   $('#borra').onclick = () => { if (confirm('¿Borrar todas tus respuestas?')) { votos = {}; guarda.pon('bestiario-votos', votos); d.close(); pintaRejilla(); } };
 }
 function arranca() {
-  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${g === 'decidir' ? preguntas().length : D.fichas.filter((f) => f.grupo === g).length}</small></button>`).join('');
+  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${g === 'decidir' ? preguntas().length : g === 'cerradas' ? cerradas().length : D.fichas.filter((f) => f.grupo === g).length}</small></button>`).join('');
   $('#zona').innerHTML = '<option value="">Todas las zonas</option>' + Object.entries(D.zonas).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
   $('#estado').innerHTML = '<option value="">Todo</option><option value="voto">Sin decidir</option>' + Object.entries(ESTADO).map(([k, [e, t]]) => `<option value="${k}">${e} ${t}</option>`).join('');
   $('#grupos').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { grupo = b.dataset.g; $('#busca').value = ''; pintaRejilla(); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
@@ -262,7 +277,7 @@ function arranca() {
   $('#decide').onclick = (e) => {
     const b = e.target.closest('button'), id = e.target.closest('[data-q]')?.dataset.q;
     if (!b || !id) return;
-    const p = preguntas().find((x) => x.id === id);
+    const p = [...preguntas(), ...cerradas()].find((x) => x.id === id);
     if (b.dataset.ver) { lista = p.fichas.map((i) => D.fichas.find((f) => f.id === i)); return abre(Number(b.dataset.ver)); }
     const l = 'ABCDE'[b.dataset.o]; pon('q_' + id, { v: votos['q_' + id]?.v === l ? '' : l });
     b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(votos['q_' + id]?.v === 'ABCDE'[x.dataset.o])));
@@ -279,7 +294,7 @@ function arranca() {
   };
   f.oninput = (e) => { if (e.target.id === 'nota') pon(lista[abierta].id, { t: e.target.value.trim() }); };
   f.onkeydown = (e) => { if (e.target.id === 'nota') return; if (e.key === 'ArrowRight') abre(abierta + 1); if (e.key === 'ArrowLeft') abre(abierta - 1); };
-  f.onclose = () => { const y = scrollY; pintaRejilla(); if (grupo === 'decidir') scrollTo(0, y); };
+  f.onclose = () => { const y = scrollY; pintaRejilla(); if (grupo === 'decidir' || grupo === 'cerradas') scrollTo(0, y); };
   $('#enviar').onclick = (e) => { if (e.target === e.currentTarget || e.target.dataset.cierra !== undefined) e.currentTarget.close(); };
   $('#todo').hidden = false;
   pintaRejilla();
