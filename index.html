@@ -215,7 +215,7 @@ function fichaCombate(f, sitios, zonas) {
 }
 function fichaGente(f) {
   const c = f.charla;
-  return `${f.historia ? `<p class="historia">${esc(f.historia)}</p>` : ''}${bloque('Lo que dice el Cronista', f.frase)}${bloque(f.caracter === 'Pacífico: no ataca si no le atacas' ? 'Qué hace' : 'Cómo pelea', f.pelea)}
+  return `${f.historia ? `<p class="historia">${esc(f.historia)}</p>` : ''}${bloque('Lo que dice el Cronista', f.frase)}${bloque(/^(Pacífico|Huye)/.test(f.caracter ?? '') ? 'Qué hace' : 'Cómo pelea', f.pelea)}
   ${c ? `<div class="da"><h3>🗣️ Hablar: un ejemplo</h3><p>${esc(c.gm)}</p><dl>${c.opciones.map(([t, s, r]) => `<dt>${s === 'sube' ? '💚' : '💔'} ${esc(t)}</dt><dd>${esc(r)}</dd>`).join('')}<dt>💔 No contestas</dt><dd>${esc(c.ignorar)}</dd></dl><p class="f-meta">💚 le caes mejor · 💔 le caes peor</p></div>` : ''}
   ${f.amigo ? `<h3>🎁 Si os hacéis compañeros</h3><p>Tres encargos: «${esc(f.amigo.nombre)}». Ganas:</p><ul>${f.amigo.premios.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
   ${frases(c ? 'Al cruzártelo te dice' : 'Lo que te dice', f.dice)}${bloque('Su secreto', f.secreto)}${bloque('Nota', f.notas)}`;
