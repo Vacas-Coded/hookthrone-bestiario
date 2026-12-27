@@ -154,7 +154,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['idea', '💡 Ideas']];
+const GRUPOS = [['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['unico', '🗝️ Objetos únicos'], ['idea', '💡 Ideas']];
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Esta temporada'], luego: ['🕒', 'Más adelante'], no: ['❌', 'Fuera'] };
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: vale para esta visita */ } } };
@@ -228,6 +228,10 @@ function fichaCombate(f, sitios, zonas) {
   <div class="da"><h3>🎁 Qué te da</h3>${f.icono ? `<div class="objeto">${dibujo(f.icono, 72, 72)}</div>` : ''}<dl>${da.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${f.premio_ya ? '' : '<p class="f-meta">Premio propuesto: falta programarlo y ajustar las cifras.</p>'}</div>
   ${bloque('Antes de pelear', f.antes)}${bloque('Cuando cae', f.cae)}${bloque('💡 Qué le cambiaría', f.cambio)}${bloque('De dónde sale', f.raiz)}${bloque('De quién fue la idea', f.idea)}${bloque('Nota', f.notas)}`;
 }
+function fichaUnico(f) {
+  return `${bloque('✨ Qué hace', f.hace)}<h3>📖 Su historia</h3><p>${esc(f.historia)}</p><h3>📍 Dónde está</h3><p>${esc(f.donde[0])}</p>${bloque('La pista que lee el jugador', `«${f.pista}»`)}
+  <div class="da"><h3>🤫 Cómo se consigue</h3><p>${esc(f.como)}</p><p class="f-meta">Solo para vosotros. No lo enseñéis.</p></div>`;
+}
 function fichaGente(f) {
   const c = f.charla;
   return `${f.historia ? `<p class="historia">${esc(f.historia)}</p>` : ''}${bloque('Lo que dice el Cronista', f.frase)}${bloque(/^(Pacífico|Huye)/.test(f.caracter ?? '') ? 'Qué hace' : 'Cómo pelea', f.pelea)}
@@ -245,7 +249,7 @@ function pintaFicha() {
   <${hay ? 'button type="button" data-gira aria-label="Girar el dibujo"' : 'div'} class="f-escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, ancho, alto, giro) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${hay ? '<span class="gira">Toca para girarlo</span>' : ''}</${hay ? 'button' : 'div'}>
   <div class="f-cuerpo"><h2 id="f-nombre" tabindex="-1" autofocus>${esc(f.nombre)}</h2>
   <p class="f-meta">${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}${f.clase ? ` · ${esc(f.clase)}` : ''}</p>
-  ${combate ? fichaCombate(f, sitios, zonas) : fichaGente(f)}
+  ${f.grupo === 'unico' ? fichaUnico(f) : combate ? fichaCombate(f, sitios, zonas) : fichaGente(f)}
   ${datos.length ? `<h3>Datos</h3><dl class="datos">${datos.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}
   <div class="voto"><p class="yo">¿Entra? Yo diría: ${f.temporada === 'despues' ? '🕒 más adelante' : '✅ esta temporada'}.</p>
   <div class="tres" role="group" aria-label="¿Entra?">${Object.entries(VOTO).map(([k, [e, t]]) => `<button type="button" data-v="${k}" aria-pressed="${v.v === k}">${e}<br>${t}</button>`).join('')}</div>
