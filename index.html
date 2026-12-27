@@ -297,6 +297,7 @@ function pintaDecide() {
   } else if (tema === 'invencion') {
     const l = D.inventos.filter((i) => !tipo || i.tipo === tipo);
     h = `<h2>🧪 Agente Invención</h2><p class="que">${D.inventos.length} propuestas mías, no de Vacas. Salen de los diez patrones de «Empieza aquí». Dos revisores las han puntuado por separado, y solo están las que tienen un 9 o más de los dos. La nota mide la idea en papel: si divierte se sabrá al jugarla.</p>
+      <details class="desarrollo"><summary>🔧 Antes de elegir: tres avisos</summary>${D.avisosInv.map(([a, b]) => `<h4>${esc(a)}</h4><p>${esc(b)}</p>`).join('')}</details>
       <div class="temas" role="group" aria-label="Tipo de propuesta"><button type="button" class="chip" data-tipo="" aria-pressed="${!tipo}">Todas</button>${Object.entries(TIPOS).filter(([k]) => D.inventos.some((i) => i.tipo === k)).map(([k, x]) => `<button type="button" class="chip" data-tipo="${k}" aria-pressed="${tipo === k}">${x}<small>${D.inventos.filter((i) => i.tipo === k).length}</small></button>`).join('')}</div>${l.map((i, n) => htmlInvento(i, n, abiertos)).join('')}`;
   } else {
     h = `<h2>${esc(g.nombre)}</h2><p class="que">${esc(g.que)} Abre «Cómo sería…» para ver la idea entera. La marcada con 👍 es la que yo elegiría, y las cifras son de prueba.</p>${deTema(g).length ? `<button type="button" class="todas" data-todas="${g.id}">👍 Acepto lo recomendado en las ${deTema(g).length} de este grupo</button>` : ''}${g.ideas.map((i) => htmlIdea(i, abiertos)).join('')}`;
