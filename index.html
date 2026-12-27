@@ -124,6 +124,7 @@
   .opciones button[aria-pressed=true] { border-color:var(--si); background:#25301d; }
   .opciones button[aria-pressed=true] span { color:#d5e0c8; }
   .pregunta textarea { width:100%; margin-top:.6rem; min-height:2.9rem; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:.55rem; resize:vertical; }
+  .todas { background:var(--panel2); border:1px solid var(--si); border-radius:9px; min-height:46px; padding:.5rem .9rem; margin-bottom:.9rem; text-align:left; }
   .cerrada .resp { margin-top:.2rem; font-weight:600; }
   .cerrada blockquote { margin:.6rem 0 0; padding:.1rem 0 .1rem .8rem; border-left:3px solid var(--si); color:#d8ccbd; }
   .cerrada .sigue { margin-top:.6rem; }
@@ -230,8 +231,8 @@ function pintaDecide() {
   const abiertos = new Set([...document.querySelectorAll('.idea .desarrollo[open]')].map((d) => d.closest('.idea').dataset.idea));
   if (tema && !D.decidir.some((t) => t.id === tema)) tema = '';
   $('#decide').innerHTML = `<div class="temas" role="group" aria-label="Tipo de idea"><button type="button" class="chip" data-tema="" aria-pressed="${!tema}">Todas</button>${D.decidir.map((t) => `<button type="button" class="chip" data-tema="${t.id}" aria-pressed="${tema === t.id}">${esc(t.nombre)}<small>${t.ideas.length}</small></button>`).join('')}</div>
-  <p class="f-meta">Abre «Cómo sería…» para ver la idea entera y luego contesta. La marcada con 👍 es la que yo elegiría. Las cifras son de prueba.</p>`
-  + D.decidir.filter((t) => !tema || t.id === tema).map((t) => `<h2>${esc(t.nombre)}</h2><p class="que">${esc(t.que)}</p>` + t.ideas.map((i) => {
+  <p class="f-meta">Abre «Cómo sería…» para ver la idea entera y luego contesta. La marcada con 👍 es la que yo elegiría; con el botón de cada grupo las aceptáis todas de golpe y luego cambiáis las que queráis. Las cifras son de prueba.</p>`
+  + D.decidir.filter((t) => !tema || t.id === tema).map((t) => `<h2>${esc(t.nombre)}</h2><p class="que">${esc(t.que)}</p>${deTema(t).length ? `<button type="button" class="todas" data-todas="${t.id}">👍 Acepto lo recomendado en las ${deTema(t).length} de este grupo</button>` : ''}` + t.ideas.map((i) => {
     const fs = fichasDe(i);
     return `<article class="idea" data-idea="${i.id}"><h3>${esc(i.nombre)}</h3>${i.resumen ? `<p>${esc(i.resumen)}</p>` : ''}${i.tamano ? `<p class="f-meta">${esc(i.tamano)}</p>` : ''}
     ${tiraFichas(fs)}${desarrollo(i, abiertos.has(i.id))}${i.preguntas.map((p) => htmlPregunta(p, fs)).join('')}</article>`;
@@ -321,6 +322,10 @@ function arranca() {
   $('#abre-enviar').onclick = abreEnviar;
   $('#decide').onclick = (e) => {
     const b = e.target.closest('button'), id = e.target.closest('[data-q]')?.dataset.q;
+    if (b?.dataset.todas) {
+      for (const p of deTema(D.decidir.find((t) => t.id === b.dataset.todas))) if (!votos['q_' + p.id]?.v) pon('q_' + p.id, { v: 'A' });
+      const y = scrollY; pintaDecide(); scrollTo(0, y); return $(`[data-todas="${b.dataset.todas}"]`).focus({ preventScroll: true });
+    }
     if (b?.dataset.tema !== undefined) { tema = b.dataset.tema; pintaDecide(); return $('#decide .temas').scrollIntoView({ block: 'center' }); }
     if (b?.dataset.ver && !id) { lista = fichasDe(D.decidir.flatMap((t) => t.ideas).find((i) => i.id === b.closest('.idea').dataset.idea)); return abre(Number(b.dataset.ver)); }
     if (!b || !id) return;
