@@ -27,6 +27,9 @@
   @media (pointer:coarse) and (max-width:900px) { .flecha { display:none; } }
   @media (max-width:560px) { .flecha { display:none; } }
   .clases { display:flex; flex-wrap:wrap; gap:.4rem; margin:.1rem 0 .8rem; }
+  .laminas { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.8rem; }
+  .laminas figure { margin:0; flex:1 1 128px; max-width:190px; background:var(--suelo); border:1px solid var(--line); border-radius:8px; padding:.6rem .4rem .5rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:.4rem; min-height:170px; overflow:hidden; }
+  .laminas figcaption { font-size:.82rem; line-height:1.2; text-align:center; }
   .cambio { margin:.6rem 0; padding:.6rem .8rem; border:1px solid var(--si); border-radius:9px; background:#1d2418; }
   .punto { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:.9rem 1rem; margin-bottom:.8rem; }
   .punto h3 { margin:.35rem 0 .3rem; font-size:1.08rem; color:var(--oro); }
@@ -276,7 +279,7 @@ function pintaLlamada() {
   const todos = D.llamada.flatMap((t) => t.puntos), n = (k) => todos.filter((p) => p.clase === k).length;
   $('#decide').innerHTML = `<h2>📞 Lo que decidisteis en la llamada</h2><p class="que">Manda sobre todo lo anterior. Cada punto lleva su código, para nombrarlo en el chat. Primero se cierra el contenido; las fechas, después.</p>
     <div class="clases" role="group" aria-label="Estado"><button type="button" class="chip" data-punto="" aria-pressed="${!punto}">Todo<small>${todos.length}</small></button>${Object.entries(EST).filter(([k]) => n(k)).map(([k, x]) => `<button type="button" class="chip" data-punto="${k}" aria-pressed="${punto === k}">${x}<small>${n(k)}</small></button>`).join('')}</div>
-    ${D.llamada.map((t) => { const l = t.puntos.filter((p) => !punto || p.clase === punto); return l.length ? `<h2>${esc(t.tema)}</h2>${l.map((p) => `<section class="punto" id="p-${p.id}"><span class="chapa">${p.id}</span><span class="chapa est-${p.clase}">${EST[p.clase] ?? ''}${/con cambios|dirección|momento/.test(p.estado) ? ` · ${esc(p.estado.replace(/^APROBADO /, '').replaceAll('"', ''))}` : ''}</span><h3>${esc(p.titulo)}</h3>${p.html}${p.minuto ? `<p class="f-meta">Minuto ${esc(p.minuto)}</p>` : ''}</section>`).join('')}` : ''; }).join('')}
+    ${D.llamada.map((t) => { const l = t.puntos.filter((p) => !punto || p.clase === punto); return l.length ? `<h2>${esc(t.tema)}</h2>${l.map((p) => `<section class="punto" id="p-${p.id}"><span class="chapa">${p.id}</span><span class="chapa est-${p.clase}">${EST[p.clase] ?? ''}${/con cambios|dirección|momento/.test(p.estado) ? ` · ${esc(p.estado.replace(/^APROBADO /, '').replaceAll('"', ''))}` : ''}</span><h3>${esc(p.titulo)}</h3>${p.html}${D.dibujos[p.id] ? `<div class="laminas">${D.dibujos[p.id].map(([n, i]) => `<figure>${dibujo(i, 130, 150)}<figcaption>${esc(n)}</figcaption></figure>`).join('')}</div><p class="f-meta">Dibujos propuestos. Decid si cambiaríais algo.</p>` : ''}${p.minuto ? `<p class="f-meta">Minuto ${esc(p.minuto)}</p>` : ''}</section>`).join('')}` : ''; }).join('')}
     <div class="enlaces"><button type="button" data-tema-ir="llamada">❓ Ver las dudas que quedaron</button></div>`;
 }
 function pintaCerradas() {
