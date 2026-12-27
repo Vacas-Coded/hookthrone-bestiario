@@ -409,12 +409,30 @@ function texto() {
   const inv = Object.entries({ si: '✅ Me gusta', luego: '🕒 Guardar', no: '❌ Fuera' }).flatMap(([k, x]) => { const l = D.inventos.filter((i) => votos[i.id]?.v === k); return l.length ? [`${x} (${l.length}): ${l.map((i) => i.nombre).join(', ')}`] : []; }), invNotas = D.inventos.filter((i) => votos[i.id]?.t).map((i) => `- ${i.nombre}: ${votos[i.id].t}`);
   return ['BESTIARIO · mis respuestas', ...(dec.length ? ['❓ Decisiones:', ...dec] : []), ...(inv.length || invNotas.length ? ['🧪 Agente Invención:', ...inv, ...invNotas] : []), ...Object.entries(VOTO).map(([k, [e, t]]) => (de(k).length ? `${e} ${t} (${de(k).length}): ${de(k).map((f) => f.nombre).join(', ')}` : '')), ...(notas.length ? ['🔧 Cambios:', ...notas.map((f) => `- ${f.nombre}: ${votos[f.id].t}`)] : [])].filter(Boolean).join('\n');
 }
+const BUZON = 'https://hookthrone-buzon.vercel.app/api/guardar';
+// Nunca se manda la clave del enlace: se manda su huella. El buzón solo guarda la huella de esa huella.
+async function huella(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+async function alBuzon(t, quien) {
+  const trozos = ['']; // el buzón admite 20.000 caracteres por envío
+  for (const l of t.split('\n').flatMap((x) => x.match(/[^]{1,15000}/g) ?? [''])) { if (trozos.at(-1).length + l.length > 18000) trozos.push(''); trozos[trozos.length - 1] += l + '\n'; }
+  const k = await huella('buzon:' + guarda.lee('bestiario-clave', ''));
+  for (const [i, x] of trozos.entries()) {
+    const r = await fetch(BUZON, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ f: 'BESTIARIO', k, quien, texto: trozos.length > 1 ? `Parte ${i + 1} de ${trozos.length}\n${x}` : x }) });
+    if (!r.ok || !(await r.json()).ok) throw new Error(r.status);
+  }
+}
 function abreEnviar() {
   const t = texto(), d = $('#enviar');
   d.innerHTML = `<div class="f-barra"><b id="e-tit" style="align-self:center">Tus respuestas</b><button type="button" data-cierra>Cerrar</button></div><div class="f-cuerpo"><textarea readonly aria-label="Tus respuestas">${esc(t)}</textarea>
-  <div class="acciones"><button type="button" id="copia">Copiar</button><a href="https://t.me/share/url?url=${encodeURIComponent('Bestiario')}&text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Mandar por Telegram</a><button type="button" class="borrar" id="borra">Borrar mis respuestas</button></div><p class="f-meta" id="e-aviso" role="status">Se quedan guardadas en este móvil aunque cierres.</p></div>`;
+  <div class="acciones">${D.buzon ? '<button type="button" data-quien="Vacas">Enviar como Vacas</button><button type="button" data-quien="Redox">Enviar como Redox</button>' : ''}<button type="button" id="copia">Copiar</button><a href="https://t.me/share/url?url=${encodeURIComponent('Bestiario')}&text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Mandar por Telegram</a><button type="button" class="borrar" id="borra">Borrar mis respuestas</button></div><p class="f-meta" id="e-aviso" role="status">Se quedan guardadas en este móvil aunque cierres.</p></div>`;
   d.showModal();
   $('#copia').onclick = async () => { const a = $('textarea', d); try { await navigator.clipboard.writeText(t); } catch { a.select(); document.execCommand('copy'); } $('#e-aviso').textContent = 'Copiado. Pégalo en el chat.'; };
+  d.querySelectorAll('[data-quien]').forEach((b) => { b.onclick = async () => {
+    const todos = [...d.querySelectorAll('[data-quien]')], di = (x) => { $('#e-aviso').textContent = x; };
+    todos.forEach((x) => { x.disabled = true; }); di('Enviando…');
+    try { await alBuzon(t, b.dataset.quien); di('Enviado. No hace falta que lo pegues en el chat.'); }
+    catch { di('No ha llegado. Pulsa «Copiar» y pégalo en el chat.'); todos.forEach((x) => { x.disabled = false; }); }
+  }; });
   $('#borra').onclick = () => { if (confirm('¿Borrar todas tus respuestas?')) { votos = {}; guarda.pon('bestiario-votos', votos); d.close(); pintaRejilla(); } };
 }
 function arranca() {
