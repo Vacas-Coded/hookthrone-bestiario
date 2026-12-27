@@ -212,7 +212,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['empieza', '🧭 Empieza aquí'], ['llamada', '📞 La llamada'], ['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos únicos'], ['idea', '💡 Ideas']];
+const GRUPOS = [['empieza', '🧭 Empieza aquí'], ['llamada', '📞 La llamada'], ['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
 const EQ = { arma: '🗡️ Armas', armadura: '🛡️ Armaduras', herramienta: '⛏️ Herramientas', joya: '💍 Joyas', bolsa: '🎒 Bolsas', pocion: '🧪 Pociones', comida: '🍖 Comida', runa: '📜 Runas y rarezas' };
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Me gusta'], luego: ['🕒', 'Guardar'], no: ['❌', 'Fuera'] }; // sin fechas: se deciden al cerrar el contenido (G-01)
@@ -237,7 +237,7 @@ const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}
 const deTema = (t) => t.ideas.flatMap((i) => i.preguntas);
 const preguntas = () => D.decidir.flatMap(deTema);
 const PROPIAS = ['empieza', 'llamada', 'decidir', 'cerradas'];
-/** Lo que sale en una pestaña. En Equipamiento, también los objetos únicos: son su rareza máxima. */
+/** Lo que sale en una pestaña. En Equipamiento, también los legendarios (antes «únicos»): son su rareza máxima. */
 const deGrupo = (g) => D.fichas.filter((f) => f.grupo === g || (g === 'equipo' && f.grupo === 'unico'));
 const TIPOS = { enemigo: '👹 Enemigos', evento: '🎪 Eventos', mecanica: '⚙️ Mecánicas', arma: '⚔️ Armas y objetos', poder: '✨ Poderes', economia: '🪙 Economía y ciudad' };
 const ideaDe = (id) => D.decidir.flatMap((t) => t.ideas.map((i) => ({ ...i, tema: t.id }))).find((i) => i.id === id);
