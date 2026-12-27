@@ -183,7 +183,7 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>Lo que decidisteis está en «La llamada», y manda. En «Decidir» están las dudas que quedaron, con las más importantes delante. Al acabar, pulsa «Enviar» y pégalo en el chat. Lo que ya está contestado pasa a «Cosas cerradas».</p>
+      <p>Lo que decidisteis está en «La llamada», y manda. En «Decidir» están las dudas que quedaron, con las más importantes delante. Al acabar, pulsa «Enviar». Lo que ya está contestado pasa a «Cosas cerradas».</p>
     </header>
     <details class="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
@@ -424,7 +424,7 @@ async function alBuzon(t, quien) {
 function abreEnviar() {
   const t = texto(), d = $('#enviar');
   d.innerHTML = `<div class="f-barra"><b id="e-tit" style="align-self:center">Tus respuestas</b><button type="button" data-cierra>Cerrar</button></div><div class="f-cuerpo"><textarea readonly aria-label="Tus respuestas">${esc(t)}</textarea>
-  <div class="acciones">${D.buzon ? '<button type="button" data-quien="Vacas">Enviar como Vacas</button><button type="button" data-quien="Redox">Enviar como Redox</button>' : ''}<button type="button" id="copia">Copiar</button><a href="https://t.me/share/url?url=${encodeURIComponent('Bestiario')}&text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Mandar por Telegram</a><button type="button" class="borrar" id="borra">Borrar mis respuestas</button></div><p class="f-meta" id="e-aviso" role="status">Se quedan guardadas en este móvil aunque cierres.</p></div>`;
+  <div class="acciones">${D.buzon === 'todas' || (D.buzon === 'paginas' && location.hostname.endsWith('github.io')) ? '<button type="button" data-quien="Vacas">Enviar como Vacas</button><button type="button" data-quien="Redox">Enviar como Redox</button>' : ''}<button type="button" id="copia">Copiar</button><a href="https://t.me/share/url?url=${encodeURIComponent('Bestiario')}&text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Mandar por Telegram</a><button type="button" class="borrar" id="borra">Borrar mis respuestas</button></div><p class="f-meta" id="e-aviso" role="status">Se quedan guardadas en este móvil aunque cierres.</p></div>`;
   d.showModal();
   $('#copia').onclick = async () => { const a = $('textarea', d); try { await navigator.clipboard.writeText(t); } catch { a.select(); document.execCommand('copy'); } $('#e-aviso').textContent = 'Copiado. Pégalo en el chat.'; };
   d.querySelectorAll('[data-quien]').forEach((b) => { b.onclick = async () => {
