@@ -95,6 +95,20 @@
   .explica li + li { margin-top:.35rem; }
   #decide { max-width:760px; padding:1rem 0; }
   #decide h2 { font-size:1.25rem; margin:1.6rem 0 .6rem; }
+  .temas { display:flex; flex-wrap:wrap; gap:.4rem; margin:.9rem 0 .2rem; }
+  #decide .que { margin:0 0 .8rem; color:var(--mute); }
+  .idea { border:1px solid var(--line); border-radius:12px; padding:1rem; margin-bottom:1.3rem; background:var(--panel2); }
+  .idea > h3 { margin:0; font-size:1.2rem; line-height:1.3; text-wrap:balance; }
+  .idea > p { margin:.35rem 0 0; }
+  .idea .pregunta { margin:.9rem 0 0; }
+  .desarrollo { margin-top:.8rem; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
+  .desarrollo summary { cursor:pointer; font-weight:600; padding:.7rem .85rem; min-height:46px; }
+  .desarrollo > div { padding:0 .95rem 1rem; }
+  .desarrollo h4 { margin:1rem 0 .2rem; font-size:1rem; color:var(--oro); }
+  .desarrollo ol, .desarrollo ul { margin:.2rem 0 0; padding-left:1.2rem; }
+  .desarrollo li + li { margin-top:.25rem; }
+  .desarrollo p { margin:.2rem 0 0; }
+  .desarrollo blockquote { margin:.2rem 0 0; padding:.1rem 0 .1rem .8rem; border-left:3px solid var(--oro); color:#d8ccbd; }
   .pregunta { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:1rem; margin-bottom:.9rem; }
   .pregunta h3 { margin:0 0 .3rem; font-size:1.1rem; line-height:1.3; color:var(--oro); text-wrap:balance; }
   .pregunta p { margin:0; }
@@ -126,7 +140,7 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>Contesta en «Decidir» y di en cada ficha si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat. Lo que ya está contestado pasa a «Cosas cerradas».</p>
+      <p>En «Decidir» están vuestras ideas, por tipos y desarrolladas. Contesta ahí y di en cada ficha si entra esta temporada. Al acabar, pulsa «Enviar» y pégalo en el chat. Lo que ya está contestado pasa a «Cosas cerradas».</p>
     </header>
     <details class="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
@@ -158,7 +172,7 @@ const GRUPOS = [['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], 
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Esta temporada'], luego: ['🕒', 'Más adelante'], no: ['❌', 'Fuera'] };
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: vale para esta visita */ } } };
-let D, votos = guarda.lee('bestiario-votos', {}), grupo = 'decidir', lista = [], abierta = -1, giro = 1;
+let D, votos = guarda.lee('bestiario-votos', {}), grupo = 'decidir', tema = '', lista = [], abierta = -1, giro = 1;
 
 const uri = (i) => `url(data:image/png;base64,${i.d})`;
 /** El dibujo a ×1, ×1,5, ×2…, que quepa en ancho × alto. Si van dos, los dos a la misma escala. */
@@ -175,7 +189,22 @@ function dibujos(f, ancho, alto, dir = 1) {
 const esCara = (f) => f.img && f.img.n === 1;
 const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}` : '', f.clase ?? ''].filter(Boolean).join(' · ') || f.caracter || '';
 
-const preguntas = () => D.decidir.flatMap((t) => t.preguntas);
+const deTema = (t) => t.ideas.flatMap((i) => i.preguntas);
+const preguntas = () => D.decidir.flatMap(deTema);
+/** La primera pensada de una idea (bestiario/desarrollo.py). */
+function desarrollo(i, abierto = false) {
+  if (!i.juego) return '';
+  const l = (t, x, e = 'ul') => (x?.length ? `<h4>${t}</h4><${e}>${x.map((y) => `<li>${y}</li>`).join('')}</${e}>` : '');
+  const QUIEN = { R: 'Programar', V: 'Contenido y dibujo' };
+  return `<details class="desarrollo"${abierto ? ' open' : ''}><summary>Cómo sería, cómo se hace y a qué afecta</summary><div>
+    <h4>🗣️ Lo que dijiste</h4><blockquote>«${esc(i.dicho)}»</blockquote>
+    ${l('🎮 Cómo se jugaría', i.juego.map(esc), 'ol')}
+    ${l('✅ Lo que ya tenemos', i.hay.map(esc))}
+    ${l('🔧 Lo que falta', i.falta.map(([q, t]) => `<b>${QUIEN[q] ?? esc(q)}:</b> ${esc(t)}`))}
+    ${l('🌍 A qué afecta', i.afecta.map(([q, t]) => `<b>${esc(q)}:</b> ${esc(t)}`))}
+    <h4>⚠️ Qué puede salir mal</h4><p>${esc(i.cuidado)}</p>
+    <h4>🌱 Por dónde empezar</h4><p>${esc(i.primero)}</p></div></details>`;
+}
 const cerradas = () => D.cerradas.flatMap((t) => t.preguntas);
 const contestadas = () => preguntas().filter((p) => votos['q_' + p.id]?.v).length;
 function pintaCerradas() {
@@ -187,14 +216,25 @@ function pintaCerradas() {
     <details><summary>Qué se preguntaba</summary><p>${esc(p.porque)}</p></details><p class="f-meta">${esc(p.quien)}</p></section>`;
   }).join('')).join('');
 }
-function pintaDecide() {
-  $('#decide').innerHTML = `<p class="f-meta">Míralas juntos y pulsad una respuesta en cada una. La marcada con 👍 es la que yo elegiría.</p>` + D.decidir.map((t) => `<h2>${esc(t.tema)}</h2>` + t.preguntas.map((p) => {
-    const v = votos['q_' + p.id] ?? {}, fs = (p.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
-    return `<section class="pregunta" data-q="${p.id}"><h3 id="t-${p.id}">${esc(p.titulo)}</h3><p>${esc(p.porque)}</p>
+const fichasDe = (x) => (x?.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
+const tiraFichas = (fs) => (fs.length ? `<div class="ver">${fs.map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ver a ${esc(f.nombre)}">${dibujos(f, 64, 60)}<span>${esc(f.nombre.split(',')[0])}</span></button>`).join('')}</div>` : '');
+function htmlPregunta(p, yaVistas) {
+  const v = votos['q_' + p.id] ?? {}, fs = fichasDe(p);
+  return `<section class="pregunta" data-q="${p.id}"><h3 id="t-${p.id}">${esc(p.titulo)}</h3><p>${esc(p.porque)}</p>
     ${p.tabla ? `<table>${p.tabla.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${esc(c)}</td>` : `<th scope="col">${esc(c)}</th>`)).join('')}</tr>`).join('')}</table>` : ''}
-    ${fs.length ? `<div class="ver">${fs.map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ver a ${esc(f.nombre)}">${dibujos(f, 64, 60)}<span>${esc(f.nombre.split(',')[0])}</span></button>`).join('')}</div>` : ''}
+    ${fs.every((f) => yaVistas.includes(f)) ? '' : tiraFichas(fs)}
     <div class="opciones" role="group" aria-labelledby="t-${p.id}">${p.opciones.map(([a, b], i) => `<button type="button" data-o="${i}" aria-pressed="${v.v === 'ABCDE'[i]}"><b>${'ABCDE'[i]}. ${esc(a)}${i ? '' : ' 👍'}</b>${b ? `<span>${esc(b)}</span>` : ''}</button>`).join('')}</div>
     <textarea data-nota placeholder="Otra cosa, o un matiz (opcional)" aria-label="Nota: ${esc(p.titulo)}">${esc(v.t)}</textarea></section>`;
+}
+function pintaDecide() {
+  const abiertos = new Set([...document.querySelectorAll('.idea .desarrollo[open]')].map((d) => d.closest('.idea').dataset.idea));
+  if (tema && !D.decidir.some((t) => t.id === tema)) tema = '';
+  $('#decide').innerHTML = `<div class="temas" role="group" aria-label="Tipo de idea"><button type="button" class="chip" data-tema="" aria-pressed="${!tema}">Todas</button>${D.decidir.map((t) => `<button type="button" class="chip" data-tema="${t.id}" aria-pressed="${tema === t.id}">${esc(t.nombre)}<small>${t.ideas.length}</small></button>`).join('')}</div>
+  <p class="f-meta">Abre «Cómo sería…» para ver la idea entera y luego contesta. La marcada con 👍 es la que yo elegiría. Las cifras son de prueba.</p>`
+  + D.decidir.filter((t) => !tema || t.id === tema).map((t) => `<h2>${esc(t.nombre)}</h2><p class="que">${esc(t.que)}</p>` + t.ideas.map((i) => {
+    const fs = fichasDe(i);
+    return `<article class="idea" data-idea="${i.id}"><h3>${esc(i.nombre)}</h3>${i.resumen ? `<p>${esc(i.resumen)}</p>` : ''}${i.tamano ? `<p class="f-meta">${esc(i.tamano)}</p>` : ''}
+    ${tiraFichas(fs)}${desarrollo(i, abiertos.has(i.id))}${i.preguntas.map((p) => htmlPregunta(p, fs)).join('')}</article>`;
   }).join('')).join('');
 }
 function pintaRejilla() {
@@ -251,6 +291,7 @@ function pintaFicha() {
   <p class="f-meta">${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}${f.clase ? ` · ${esc(f.clase)}` : ''}</p>
   ${f.grupo === 'unico' ? fichaUnico(f) : combate ? fichaCombate(f, sitios, zonas) : fichaGente(f)}
   ${datos.length ? `<h3>Datos</h3><dl class="datos">${datos.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}
+  ${['idea', 'unico'].includes(f.grupo) ? desarrollo(D.decidir.flatMap((t) => t.ideas).find((i) => i.fichas?.includes(f.id)) ?? {}) : ''}
   <div class="voto"><p class="yo">¿Entra? Yo diría: ${f.temporada === 'despues' ? '🕒 más adelante' : '✅ esta temporada'}.</p>
   <div class="tres" role="group" aria-label="¿Entra?">${Object.entries(VOTO).map(([k, [e, t]]) => `<button type="button" data-v="${k}" aria-pressed="${v.v === k}">${e}<br>${t}</button>`).join('')}</div>
   <textarea id="nota" placeholder="Qué cambiarías (opcional)" aria-label="Qué cambiarías">${esc(v.t)}</textarea></div></div>`;
@@ -280,9 +321,11 @@ function arranca() {
   $('#abre-enviar').onclick = abreEnviar;
   $('#decide').onclick = (e) => {
     const b = e.target.closest('button'), id = e.target.closest('[data-q]')?.dataset.q;
+    if (b?.dataset.tema !== undefined) { tema = b.dataset.tema; pintaDecide(); return $('#decide .temas').scrollIntoView({ block: 'center' }); }
+    if (b?.dataset.ver && !id) { lista = fichasDe(D.decidir.flatMap((t) => t.ideas).find((i) => i.id === b.closest('.idea').dataset.idea)); return abre(Number(b.dataset.ver)); }
     if (!b || !id) return;
     const p = [...preguntas(), ...cerradas()].find((x) => x.id === id);
-    if (b.dataset.ver) { lista = p.fichas.map((i) => D.fichas.find((f) => f.id === i)); return abre(Number(b.dataset.ver)); }
+    if (b.dataset.ver) { lista = fichasDe(p); return abre(Number(b.dataset.ver)); }
     const l = 'ABCDE'[b.dataset.o]; pon('q_' + id, { v: votos['q_' + id]?.v === l ? '' : l });
     b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(votos['q_' + id]?.v === 'ABCDE'[x.dataset.o])));
   };
