@@ -370,10 +370,10 @@ function pintaBichos() {
 /** El Gremio y sus encargos (Vacas, 29-dic; bestiario/gremio.py). */
 function pintaGremio() {
   const G = D.gremio, uno = (x) => `<article class="idea evento"><span class="chapa">${x.tipo}</span><h3>${x.paso ? `${x.paso}. ` : ''}${esc(x.nombre)}</h3>
-    <p class="f-meta">🗣️ ${esc(x.quien)} · desde nivel ${x.nivel}${x.sitio ? ` · 📍 ${esc(x.sitio)}` : ''}</p><blockquote>«${esc(x.pide)}»</blockquote><p><b>Al volver:</b> «${esc(x.cumple)}»</p>${x.ensena ? `<p class="f-meta">🎓 Enseña: ${esc(x.ensena[0].toLowerCase() + x.ensena.slice(1))}</p>` : ''}</article>`;
+    <p class="f-meta">🗣️ ${esc(x.quien)} · desde nivel ${x.nivel}${x.sitio ? ` · 📍 ${esc(x.sitio)}` : ''}</p><blockquote>«${esc(x.pide)}»</blockquote><p><b>Al volver:</b> «${esc(x.cumple)}»</p>${x.ensena ? `<p class="f-meta">🎓 Enseña: ${esc(x.ensena[0].toLowerCase() + x.ensena.slice(1))}</p>` : ''}${x.da ? `<p class="f-meta">🎁 Te da: ${esc(x.da[0].toLowerCase() + x.da.slice(1))}</p>` : ''}</article>`;
   $('#decide').innerHTML = `<h2>📜 El Gremio</h2><p class="que">Encargos de los de toda la vida: tráeme esto, mata a aquello. Los piden los vecinos que ya están en el mapa. Son propuestas, y las cifras, de prueba.</p>
     ${G.como.map(([a, b]) => `<section class="patron"><h3>${esc(a)}</h3><p>${esc(b)}</p></section>`).join('')}<p class="cambio"><b>⚠️ Falta una pieza.</b> ${esc(G.aviso)}</p>
-    <h2>🧭 El camino: los diez primeros</h2>${G.camino.map(uno).join('')}
+    <h2>🧭 El camino: el tutorial, en doce encargos</h2>${G.camino.map(uno).join('')}
     <h2>📌 El tablón</h2>${G.tierras.map(([t, l]) => `<details class="desarrollo"><summary>${esc(t[0].toUpperCase() + t.slice(1))} (${l.length})</summary><div>${l.map(uno).join('')}</div></details>`).join('')}`;
 }
 /** Eventos de servidor, de menos a más (Vacas, 29-dic; bestiario/eventos.py). Los de Agente Invención comparten el voto. */
