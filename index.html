@@ -378,25 +378,27 @@ function pintaGremio() {
 }
 /** Eventos de servidor, de menos a más (Vacas, 29-dic; bestiario/eventos.py). Los de Agente Invención comparten el voto. */
 const NOTAVOTO = { si: '✅<br>Me gusta', luego: '🕒<br>Guardar', no: '❌<br>Fuera' };
-const EVEST = { juego: ['✅', 'Ya en el juego'], aprobado: ['👍', 'Aprobado'], vacas: ['🗣️', 'Idea de Vacas'], mio: ['💡', 'Por elegir'] };
+const EVEST = { juego: ['✅', 'Ya en el juego'], aprobado: ['👍', 'Aprobado'], vacas: ['🗣️', 'Idea tuya, desarrollada'], mio: ['💡', 'Por elegir'] };
 const porElegir = () => D.eventos.lista.filter((x) => x.estado === 'mio');
 function htmlEvento(x) {
   const v = votos[x.id] ?? {}, i = x.idea && (ideaDe(x.idea) ?? D.inventos.find((y) => y.id === x.idea));
   return `<article class="idea evento" data-idea="${x.id}"><span class="chapa">${EVEST[x.estado].join(' ')}</span>${x.notas ? `<span class="chapa nota" title="Un revisor como jugador y otro como sistema">⭐ ${x.notas.map((n) => String(n).replace('.', ',')).join(' y ')}</span>` : ''}
-    <h3>${x.emoji} ${esc(x.nombre)}</h3><p class="f-meta">⏳ ${esc(x.dura)}${x.nivel ? ` · desde nivel ${esc(x.nivel)}` : ' · para todos'}</p><p>${esc(x.pasa)}</p>
+    <h3>${x.emoji} ${esc(x.nombre)}</h3>${x.suyo ? `<blockquote>Vacas: «${esc(x.suyo)}»</blockquote>` : ''}<p class="f-meta">⏳ ${esc(x.dura)}${x.nivel ? ` · desde nivel ${esc(x.nivel)}` : ' · para todos'}</p><p>${esc(x.pasa)}</p>
     <p><b>Qué haces:</b> ${esc(x.haces)}</p><p><b>Qué sacas:</b> ${esc(x.ganas)}</p>${x.dice ? `<blockquote>El Cronista: «${esc(x.dice)}»</blockquote>` : ''}${x.programar ? `<p class="f-meta">🔧 ${esc(x.programar)}</p>` : ''}
     ${i ? desarrollo(i) : ''}
-    ${x.estado === 'mio' ? `<div class="tres" role="group" aria-label="¿Entra ${esc(x.nombre)}?">${Object.entries(NOTAVOTO).map(([k, t]) => `<button type="button" data-inv="${k}" aria-pressed="${v.v === k}">${t}</button>`).join('')}</div>` : ''}
+    ${x.fichas ? `<h4>🍄 Los nueve hijos, y su madre</h4><p class="f-meta">Toca uno para leerlo y votarlo.</p>${tiraFichas(fichasDe(x))}` : ''}
+    ${x.estado === 'mio' ? '' : `<p class="f-meta">${x.estado === 'juego' ? 'Ya se juega.' : x.estado === 'aprobado' ? 'Ya tiene el sí.' : 'La idea es tuya.'} Si no te convence, márcalo aquí.</p>`}<div class="tres" role="group" aria-label="¿Entra ${esc(x.nombre)}?">${Object.entries(NOTAVOTO).map(([k, t]) => `<button type="button" data-inv="${k}" aria-pressed="${v.v === k}">${t}</button>`).join('')}</div>
     <textarea data-nota-inv placeholder="Qué cambiarías (opcional)" aria-label="Nota: ${esc(x.nombre)}">${esc(v.t)}</textarea></article>`;
 }
 function pintaEventos() {
   const E = D.eventos, vale = (x) => !que || (que === 'elegir' ? x.estado === 'mio' : x.estado !== 'mio');
   const cuantos = (d, mio) => E.lista.filter((x) => x.din === d && (x.estado === 'mio') === mio).length;
   const chip = (a, k, t, n, sel) => `<button type="button" class="chip" data-${a}="${k}" aria-pressed="${sel}">${t}<small>${n}</small></button>`;
-  $('#decide').innerHTML = `<h2>🎪 Lo que puede pasar un día</h2><p class="que">Eventos de servidor, de menos a más: pasan a la vez para todos. Las cifras son de prueba. Marca los que te gusten y pulsa «Enviar».</p>
+  $('#decide').innerHTML = `<h2>🎪 Lo que puede pasar un día</h2><p class="que">Eventos de servidor, de menos a más: pasan a la vez para todos. Las cifras son de prueba. Todos tienen botones, también los ya aprobados. Arriba, en cada tamaño, los que faltan por elegir. Al acabar, pulsa «Enviar».</p>
     <details class="desarrollo"><summary>🗓️ Cada cuánto pasaría algo</summary><div>${E.ritmo.map((x) => `<p>${esc(x)}</p>`).join('')}</div></details>
     <details class="desarrollo"><summary>🔎 Qué dinámica tienen, y qué faltaba</summary><div><p>${esc(E.lectura)}</p>${tabla(['Qué se hace', 'Ya estaban', 'Nuevos'], E.dinamicas.map(([k, n]) => [n, cuantos(k, false) || '—', cuantos(k, true) || '—']))}</div></details>
     <details class="desarrollo"><summary>📍 Lo que pasa solo en un sector</summary><div><p>No va aquí: son los dados de cada día.</p>${E.locales.map(([t, l]) => `<h4>${esc(t)}</h4><ul>${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div></details>
+    <details class="desarrollo"><summary>🧠 Lo que he aprendido de tus votos</summary><div>${[['si', '👍 Te gusta'], ['no', '👎 No te gusta']].map(([k, t]) => `<h4>${t}</h4><ul>${E.criterio.filter(([a]) => a === k).map(([, x]) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="f-meta">Fuera para siempre: ${esc(E.descartados.join(', '))}.</p></div></details>
     <div class="temas" role="group" aria-label="Tamaño">${chip('tam', '', 'Todos', E.lista.filter(vale).length, !tam)}${E.tamanos.map(([k, t]) => chip('tam', k, t, E.lista.filter((x) => x.tam === k && vale(x)).length, tam === k)).join('')}</div>
     <div class="temas" role="group" aria-label="Estado">${chip('que', '', 'Todo', E.lista.length, !que)}${chip('que', 'ya', '👍 Ya estaban', E.lista.length - porElegir().length, que === 'ya')}${chip('que', 'elegir', '💡 Por elegir', porElegir().length, que === 'elegir')}</div>
     ${E.tamanos.filter(([k]) => !tam || tam === k).map(([k, t, q]) => { const l = E.lista.filter((x) => x.tam === k && vale(x)); return l.length ? `<h2>${t}</h2><p class="que">${esc(q)}</p>${l.map(htmlEvento).join('')}` : ''; }).join('') || '<p class="que">No hay ninguno con esos filtros.</p>'}`;
@@ -429,7 +431,7 @@ function htmlIdea(i, abiertos) {
 }
 function htmlInvento(i, n, abiertos) {
   const v = votos[i.id] ?? {};
-  return `<article class="idea" data-idea="${i.id}"><span class="chapa">${TIPOS[i.tipo]}</span><span class="chapa nota" title="Lo que le han puesto los dos revisores">⭐ ${i.notas.map((x) => String(x).replace('.', ',')).join(' y ')} sobre 10</span>
+  return `<article class="idea" data-idea="${i.id}"><span class="chapa">${TIPOS[i.tipo]}</span><span class="chapa nota" title="Lo que le han puesto los dos revisores">⭐ ${i.notas.map((x) => String(x).replace('.', ',')).join(' y ')} sobre 10</span>${i.aprobada ? '<span class="chapa">👍 Aprobada</span>' : ''}
     <h3>${esc(i.nombre)}</h3><p>${esc(i.resumen)}</p><p class="f-meta">${esc(i.tamano)}</p>${desarrollo(i, abiertos.has(i.id))}
     <div class="tres" role="group" aria-label="¿Entra ${esc(i.nombre)}?">${Object.entries({ si: '✅<br>Me gusta', luego: '🕒<br>Guardar', no: '❌<br>Fuera' }).map(([k, x]) => `<button type="button" data-inv="${k}" aria-pressed="${v.v === k}">${x}</button>`).join('')}</div>
     <textarea data-nota-inv placeholder="Qué cambiarías (opcional)" aria-label="Nota: ${esc(i.nombre)}">${esc(v.t)}</textarea></article>`;
@@ -527,8 +529,8 @@ function pon(id, cambio) { votos[id] = { ...votos[id], ...cambio }; if (!votos[i
 function texto() {
   const de = (k) => D.fichas.filter((f) => votos[f.id]?.v === k), notas = D.fichas.filter((f) => votos[f.id]?.t);
   const dec = [...preguntas(), ...deTurno()].filter((p) => votos['q_' + p.id]).map((p) => { const r = votos['q_' + p.id]; return `- ${p.titulo}${p.num ? ` [${p.num}]` : ''} ${r.v ? `${r.v}. ${p.opciones['ABCDE'.indexOf(r.v)][0]}` : ''}${r.t ? ` (${r.t})` : ''}`; });
-  const inv = Object.entries({ si: '✅ Me gusta', luego: '🕒 Guardar', no: '❌ Fuera' }).flatMap(([k, x]) => { const l = D.inventos.filter((i) => votos[i.id]?.v === k); return l.length ? [`${x} (${l.length}): ${l.map((i) => i.nombre).join(', ')}`] : []; }), invNotas = D.inventos.filter((i) => votos[i.id]?.t).map((i) => `- ${i.nombre}: ${votos[i.id].t}`);
-  const evs = D.eventos.lista.filter((x) => !x.id.startsWith('inv_')), ev = Object.entries({ si: '✅ Me gusta', luego: '🕒 Guardar', no: '❌ Fuera' }).flatMap(([k, x]) => { const l = evs.filter((i) => votos[i.id]?.v === k); return l.length ? [`${x} (${l.length}): ${l.map((i) => i.nombre).join(', ')}`] : []; }), evNotas = evs.filter((i) => votos[i.id]?.t).map((i) => `- ${i.nombre}: ${votos[i.id].t}`);
+  const inv = Object.entries({ si: '✅ Me gusta', luego: '🕒 Guardar', no: '❌ Fuera' }).flatMap(([k, x]) => { const l = D.inventos.filter((i) => votos[i.id]?.v === k && (k !== 'si' || !i.aprobada)); return l.length ? [`${x} (${l.length}): ${l.map((i) => i.nombre).join(', ')}`] : []; }), invNotas = D.inventos.filter((i) => votos[i.id]?.t).map((i) => `- ${i.nombre}: ${votos[i.id].t}`);
+  const evs = D.eventos.lista.filter((x) => !x.id.startsWith('inv_')), ev = Object.entries({ si: '✅ Me gusta', luego: '🕒 Guardar', no: '❌ Fuera' }).flatMap(([k, x]) => { const l = evs.filter((i) => votos[i.id]?.v === k && (k !== 'si' || !['aprobado', 'juego'].includes(i.estado))); return l.length ? [`${x} (${l.length}): ${l.map((i) => i.nombre).join(', ')}`] : []; }), evNotas = evs.filter((i) => votos[i.id]?.t).map((i) => `- ${i.nombre}: ${votos[i.id].t}`);
   return ['BESTIARIO · mis respuestas', ...(dec.length ? ['❓ Decisiones:', ...dec] : []), ...(inv.length || invNotas.length ? ['🧪 Agente Invención:', ...inv, ...invNotas] : []), ...(ev.length || evNotas.length ? ['🎪 Eventos:', ...ev, ...evNotas] : []), ...Object.entries(VOTO).map(([k, [e, t]]) => (de(k).length ? `${e} ${t} (${de(k).length}): ${de(k).map((f) => f.nombre).join(', ')}` : '')), ...(notas.length ? ['🔧 Cambios:', ...notas.map((f) => `- ${f.nombre}: ${votos[f.id].t}`)] : [])].filter(Boolean).join('\n');
 }
 const BUZON = 'https://hookthrone-buzon.vercel.app/api/guardar';
@@ -598,7 +600,7 @@ function arranca() {
       const y = scrollY; pintaDecide(); scrollTo(0, y); return $(`[data-todas="${b.dataset.todas}"]`).focus({ preventScroll: true });
     }
     if (b?.dataset.tema !== undefined) { tema = b.dataset.tema; pintaDecide(); cuenta(); return $('#decide .temas').scrollIntoView({ block: 'center' }); }
-    if (b?.dataset.ver && !id) { lista = fichasDe(D.decidir.flatMap((t) => t.ideas).find((i) => i.id === b.closest('.idea').dataset.idea)); return abre(Number(b.dataset.ver)); }
+    if (b?.dataset.ver && !id) { const de = b.closest('.idea').dataset.idea; lista = fichasDe(D.decidir.flatMap((t) => t.ideas).find((i) => i.id === de) ?? D.eventos.lista.find((x) => x.id === de)); return abre(Number(b.dataset.ver)); }
     if (!b || !id) return;
     const p = [...preguntas(), ...deTurno(), ...cerradas()].find((x) => x.id === id);
     if (b.dataset.ver) { lista = fichasDe(p); return abre(Number(b.dataset.ver)); }
