@@ -119,6 +119,8 @@
   .idea > h3 { margin:0; font-size:1.2rem; line-height:1.3; text-wrap:balance; }
   .idea > p { margin:.35rem 0 0; }
   .idea .pregunta { margin:.9rem 0 0; }
+  .tareas { list-style:none; padding-left:0; } .tareas li { margin:.35rem 0; }
+  .punto h4 { margin:.8rem 0 .3rem; }
   .lema { font-size:1.2rem; line-height:1.45; margin:.6rem 0 .5rem; text-wrap:pretty; }
   .patron { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1rem; margin-bottom:.9rem; }
   .patron h3 { margin:0 0 .3rem; font-size:1.12rem; line-height:1.3; color:var(--oro); text-wrap:balance; }
@@ -183,7 +185,7 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>Lo que decidisteis está en «La llamada», y manda. En «Decidir» están las dudas que quedaron, con las más importantes delante. Al acabar, pulsa «Enviar». Lo que ya está contestado pasa a «Cosas cerradas».</p>
+      <p>Lo que decidisteis está en «La llamada», y manda. En «En marcha» se ve quién hace qué. En «Decidir» está lo siguiente que hay que contestar. Al acabar, pulsa «Enviar». Lo que ya está contestado pasa a «Cosas cerradas».</p>
     </header>
     <details class="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
@@ -212,7 +214,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['empieza', '🧭 Empieza aquí'], ['llamada', '📞 La llamada'], ['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
+const GRUPOS = [['empieza', '🧭 Empieza aquí'], ['marcha', '🔨 En marcha'], ['llamada', '📞 La llamada'], ['decidir', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
 const EQ = { arma: '🗡️ Armas', armadura: '🛡️ Armaduras', herramienta: '⛏️ Herramientas', joya: '💍 Joyas', bolsa: '🎒 Bolsas', pocion: '🧪 Pociones', comida: '🍖 Comida', runa: '📜 Runas y rarezas' };
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Me gusta'], luego: ['🕒', 'Guardar'], no: ['❌', 'Fuera'] }; // sin fechas: se deciden al cerrar el contenido (G-01)
@@ -236,7 +238,7 @@ const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}
 
 const deTema = (t) => t.ideas.flatMap((i) => i.preguntas);
 const preguntas = () => D.decidir.flatMap(deTema);
-const PROPIAS = ['empieza', 'llamada', 'decidir', 'cerradas'];
+const PROPIAS = ['empieza', 'marcha', 'llamada', 'decidir', 'cerradas'];
 /** Lo que sale en una pestaña. En Equipamiento, también los legendarios (antes «únicos»): son su rareza máxima. */
 const deGrupo = (g) => D.fichas.filter((f) => f.grupo === g || (g === 'equipo' && f.grupo === 'unico'));
 const TIPOS = { enemigo: '👹 Enemigos', evento: '🎪 Eventos', mecanica: '⚙️ Mecánicas', arma: '⚔️ Armas y objetos', poder: '✨ Poderes', economia: '🪙 Economía y ciudad' };
@@ -262,7 +264,7 @@ function desarrollo(i, abierto = false) {
 function pintaEmpieza() {
   const r = D.resumen, ir = (ids) => `<div class="enlaces">${ids.map((x) => ideaDe(x)).filter(Boolean).map((i) => `<button type="button" data-idea-ir="${i.id}">${esc(i.nombre)}</button>`).join('')}</div>`;
   const HAY = { si: ['✅', 'Ya hay una base'], medio: ['🟡', 'Hay una parte'], no: ['❌', 'No existe'] };
-  $('#decide').innerHTML = `<p class="cambio"><b>📞 Lo último:</b> el 27 de diciembre decidisteis casi todo en una llamada. Donde algo de aquí no coincida, manda aquello.</p><div class="enlaces"><button type="button" data-grupo-ir="llamada">📞 Leer lo decidido</button></div><h2>La lógica de Vacas, para Redox</h2><p class="lema">${esc(r.frase)}</p><p class="f-meta">${esc(r.leer)}</p>
+  $('#decide').innerHTML = `<p class="cambio"><b>📞 Lo último:</b> el 27 de diciembre decidisteis casi todo en una llamada, y el 28 Vacas contestó las dudas. Donde algo de aquí no coincida, manda aquello.</p><div class="enlaces"><button type="button" data-grupo-ir="marcha">🔨 Ver qué se está haciendo</button><button type="button" data-grupo-ir="llamada">📞 Leer lo decidido</button></div><h2>La lógica de Vacas, para Redox</h2><p class="lema">${esc(r.frase)}</p><p class="f-meta">${esc(r.leer)}</p>
   <h2>Los diez patrones</h2>${r.patrones.map((p, n) => `<section class="patron"><h3>${n + 1}. ${esc(p.nombre)}</h3><p><b>Qué busca:</b> ${esc(p.busca)}</p>
     ${p.citas.map(([x, h]) => `<blockquote>«${esc(x)}» <small>${esc(h)}</small></blockquote>`).join('')}
     <p><b>La regla:</b> ${esc(p.regla)}</p><p><b>La duda:</b> ${esc(p.duda)}</p>${ir(p.ideas)}</section>`).join('')}
@@ -281,6 +283,17 @@ function pintaLlamada() {
     <div class="clases" role="group" aria-label="Estado"><button type="button" class="chip" data-punto="" aria-pressed="${!punto}">Todo<small>${todos.length}</small></button>${Object.entries(EST).filter(([k]) => n(k)).map(([k, x]) => `<button type="button" class="chip" data-punto="${k}" aria-pressed="${punto === k}">${x}<small>${n(k)}</small></button>`).join('')}</div>
     ${D.llamada.map((t) => { const l = t.puntos.filter((p) => !punto || p.clase === punto); return l.length ? `<h2>${esc(t.tema)}</h2>${l.map((p) => `<section class="punto" id="p-${p.id}"><span class="chapa">${p.id}</span><span class="chapa est-${p.clase}">${EST[p.clase] ?? ''}${/con cambios|dirección|momento/.test(p.estado) ? ` · ${esc(p.estado.replace(/^APROBADO /, '').replaceAll('"', ''))}` : ''}</span><h3>${esc(p.titulo)}</h3>${p.html}${D.dibujos[p.id] ? `<div class="laminas">${D.dibujos[p.id].map(([n, i]) => `<figure>${dibujo(i, 130, 150)}<figcaption>${esc(n)}</figcaption></figure>`).join('')}</div><p class="f-meta">Dibujos propuestos. Decid si cambiaríais algo.</p>` : ''}${p.minuto ? `<p class="f-meta">Minuto ${esc(p.minuto)}</p>` : ''}</section>`).join('')}` : ''; }).join('')}
     <div class="enlaces"><button type="button" data-tema-ir="llamada">❓ Ver las dudas que quedaron</button></div>`;
+}
+const HECHO = { hecho: ['✅', 'Hecho'], ahora: ['🔨', 'Ahora'], luego: ['⏭️', 'Después'] };
+const porHacer = (q) => D.marcha.reduce((n, b) => n + b[q].filter(([e]) => e === 'ahora').length, 0);
+/** Lo decidido, y qué falta de cada uno (bestiario/marcha.py). */
+function pintaMarcha() {
+  const l = (t, x) => (x.length ? `<h4>${t}</h4><ul class="tareas">${x.map(([e, y]) => `<li><span title="${HECHO[e][1]}">${HECHO[e][0]}</span> ${esc(y)}</li>`).join('')}</ul>` : '');
+  $('#decide').innerHTML = `<h2>🔨 Lo que ya está decidido, y quién lo está haciendo</h2><p class="que">Con vuestras respuestas del 28 de diciembre. ✅ hecho · 🔨 ahora · ⏭️ después.</p>
+    ${D.marcha.map((b) => `<section class="punto" id="m-${b.id}"><h3>${esc(b.nombre)}</h3><h4>Lo que mandáis</h4><ul>${b.listo.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${l('Nos toca a nosotros (Vacas)', b.V)}${l('Le toca a Redox', b.R)}
+      <div class="enlaces">${b.ideas.map((x) => ideaDe(x)).filter(Boolean).map((i) => `<button type="button" data-idea-ir="${i.id}">${esc(i.nombre)}</button>`).join('')}</div></section>`).join('')}
+    <h2>⏳ Espera a que cerréis el contenido</h2><p class="que">Nada de esto se decide ni se pregunta hasta que lo digáis los dos.</p><ul>${D.esperaCierre.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="enlaces"><button type="button" data-tema-ir="primero">❓ Lo siguiente que hay que decidir</button></div>`;
 }
 function pintaCerradas() {
   $('#decide').innerHTML = `<p class="f-meta">Lo que ya habéis contestado y qué pasa con ello. Si algo no es así, dilo en el chat y vuelve a «Decidir».</p>` + D.cerradas.map((t) => `<h2>${esc(t.tema)}</h2>` + t.preguntas.map((p) => {
@@ -323,7 +336,7 @@ function pintaDecide() {
   let h;
   if (tema === 'primero') {
     const q = preguntas(), l = D.primero.map(([id, por]) => ({ ...q.find((p) => p.id === id), por })).filter((p) => p.id);
-    h = `<h2>Contestad primero estas ${l.length}</h2><p class="que">Frenan trabajo que ya habéis aprobado. Las otras ${q.length - l.length} pueden esperar: son detalles de ideas concretas.</p>
+    h = `<h2>Contestad primero estas ${l.length}</h2><p class="que">Frenan trabajo que ya habéis aprobado. Las otras ${q.length - l.length} esperan a que cerréis el contenido: son detalles de ideas concretas.</p>
       <button type="button" class="todas" data-todas="primero">👍 Acepto lo recomendado en las ${l.length}</button>${l.map((p, n) => htmlPregunta(p, [], n + 1)).join('')}`;
   } else if (tema === 'invencion') {
     const l = D.inventos.filter((i) => !tipo || i.tipo === tipo);
@@ -343,7 +356,7 @@ function pintaRejilla() {
   const eq = grupo === 'equipo' && !q, raro = ['equipo', 'mascota', 'montura', 'unico'].includes(grupo) && !q;
   $('#clases').hidden = !eq; $('#rareza').hidden = !raro; $('#zona').hidden = raro;
   if (eq) $('#clases').innerHTML = `<button type="button" class="chip" data-clase="" aria-pressed="${!clase}">Todo<small>${deGrupo('equipo').length}</small></button>` + Object.entries(EQ).map(([k, x]) => `<button type="button" class="chip" data-clase="${k}" aria-pressed="${clase === k}">${x}<small>${deGrupo('equipo').filter((f) => f.tipo === k).length}</small></button>`).join('');
-  if (dec) { lista = []; if (grupo === 'empieza') pintaEmpieza(); else if (grupo === 'llamada') pintaLlamada(); else if (grupo === 'decidir') pintaDecide(); else pintaCerradas(); $('#rejilla').innerHTML = ''; }
+  if (dec) { lista = []; if (grupo === 'empieza') pintaEmpieza(); else if (grupo === 'marcha') pintaMarcha(); else if (grupo === 'llamada') pintaLlamada(); else if (grupo === 'decidir') pintaDecide(); else pintaCerradas(); $('#rejilla').innerHTML = ''; }
   else lista = D.fichas.filter((f) => (q ? limpia(f.nombre).includes(limpia(q)) : f.grupo === grupo || (grupo === 'equipo' && f.grupo === 'unico')) && (q || grupo !== 'equipo' || !clase || f.tipo === clase) && ($('#rareza').hidden || !$('#rareza').value || (f.rareza ?? '') === ($('#rareza').value === 'sin' ? '' : $('#rareza').value)) && (!z || f.bioma?.includes(z) || f.bioma?.includes('todas')) && (!e || (e === 'voto' ? !votos[f.id]?.v : f.estado === e)));
   if (!dec) $('#rejilla').innerHTML = lista.map((f, i) => `<button type="button" class="carta" data-i="${i}">
     <div class="escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, 156, 148) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${votos[f.id]?.v ? `<span class="marca" title="${VOTO[votos[f.id].v][1]}">${VOTO[votos[f.id].v][0]}</span>` : ''}</div>
@@ -354,7 +367,7 @@ function pintaRejilla() {
 }
 function cuenta() {
   const ya = new Set(cerradas().map((p) => 'q_' + p.id)), n = Object.entries(votos).filter(([k, v]) => !ya.has(k) && (v.v || v.t)).length, g = deGrupo(grupo), h = g.filter((f) => votos[f.id]?.v).length;
-  $('#cuenta').textContent = grupo === 'llamada' ? '📞 Llamada del 27 de diciembre' : grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'empieza' ? '🧭 Diez patrones, cinco minutos' : grupo === 'decidir' && tema === 'invencion' ? `🧪 ${D.inventos.filter((i) => votos[i.id]?.v).length} de ${D.inventos.length} vistas` : grupo === 'decidir' ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
+  $('#cuenta').textContent = grupo === 'marcha' ? `🔨 ${porHacer('V')} cosas nuestras en marcha` : grupo === 'llamada' ? '📞 Llamada del 27 de diciembre' : grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'empieza' ? '🧭 Diez patrones, cinco minutos' : grupo === 'decidir' && tema === 'invencion' ? `🧪 ${D.inventos.filter((i) => votos[i.id]?.v).length} de ${D.inventos.length} vistas` : grupo === 'decidir' ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
   $('#abre-enviar').disabled = !n;
   $('#abre-enviar').textContent = n ? `Enviar (${n})` : 'Enviar';
 }
@@ -436,7 +449,7 @@ function abreEnviar() {
   $('#borra').onclick = () => { if (confirm('¿Borrar todas tus respuestas?')) { votos = {}; guarda.pon('bestiario-votos', votos); d.close(); pintaRejilla(); } };
 }
 function arranca() {
-  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${g === 'empieza' ? '' : g === 'decidir' ? preguntas().length : g === 'cerradas' ? cerradas().length : g === 'llamada' ? D.llamada.reduce((n, t) => n + t.puntos.length, 0) : deGrupo(g).length}</small></button>`).join('');
+  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${g === 'empieza' ? '' : g === 'marcha' ? porHacer('V') : g === 'decidir' ? preguntas().length : g === 'cerradas' ? cerradas().length : g === 'llamada' ? D.llamada.reduce((n, t) => n + t.puntos.length, 0) : deGrupo(g).length}</small></button>`).join('');
   $('#zona').innerHTML = '<option value="">Todas las zonas</option>' + Object.entries(D.zonas).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
   $('#rareza').innerHTML = '<option value="">Todas las rarezas</option>' + Object.entries(D.rarezas).map(([k, t]) => `<option value="${k || 'sin'}">${esc(t)}</option>`).join('');
   $('#estado').innerHTML = '<option value="">Todo</option><option value="voto">Sin decidir</option>' + Object.entries(ESTADO).map(([k, [e, t]]) => `<option value="${k}">${e} ${t}</option>`).join('');
