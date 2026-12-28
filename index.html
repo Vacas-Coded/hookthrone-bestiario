@@ -188,6 +188,7 @@
   .cerrada details { margin-top:.6rem; color:var(--mute); }
   .cerrada summary { cursor:pointer; min-height:28px; }
   [hidden] { display:none !important; }
+.foto{margin:.8rem 0}.foto img{width:100%;height:auto;border-radius:6px;display:block}
 </style>
 </head>
 <body>
@@ -317,6 +318,7 @@ function pintaTurno() {
   const T = D.turno, bloque = (nombre, que, l, k, desde) => `<h2 id="b-t${k}">${esc(nombre)}</h2>${que ? `<p class="que">${esc(que)}</p>` : ''}${l.length > 1 ? `<button type="button" class="todas" data-todas="turno:${k}">👍 Acepto lo recomendado en estas ${l.length}</button>` : ''}${l.map((p, i) => htmlPregunta(p, [], desde + i + 1)).join('')}`;
   let n = 0; const partes = T.bloques.map((b, k) => { const h = bloque(b.nombre, b.que, b.preguntas, k, n); n += b.preguntas.length; return h; });
   $('#decide').innerHTML = `<h2>❓ Lo que necesitamos de vosotros</h2><p class="lema">Contesta las que quieras y pulsa «Enviar». Van por orden: las primeras son las que más trabajo desatascan.</p><p class="f-meta">👍 marca la que yo elegiría. Se guardan solas: puedes parar y seguir luego.</p>
+    <details class="desarrollo"><summary>📌 Lo que habéis decidido el ${esc(T.alDia.dia)} (${T.alDia.lista.length})</summary><div>${T.alDia.lista.map(([q, t, x]) => `<h4>${esc(t)}</h4><p>${esc(x)} <span class="f-meta">${esc(q)}</span></p>`).join('')}</div></details>
     <div class="enlaces">${[...T.bloques.map((b, k) => [k, `${b.nombre} (${b.preguntas.length})`]), ...(D.bichos.preguntas.length ? [['b', `🦋 Bichos y plantas (${D.bichos.preguntas.length})`]] : []), ['e', `🎪 Elegir eventos (${porElegir().length})`], ['h', `✋ Cosas que solo podéis hacer vosotros (${T.tareas.length})`]].map(([k, t]) => `<button type="button" data-salta="t${k}">${esc(t)}</button>`).join('')}</div>
     ${partes.join('')}${D.bichos.preguntas.length ? bloque('🦋 Bichos y plantas', 'Pueden esperar: son del panal, los minijefes y la vasija. La propuesta entera está en su pestaña.', D.bichos.preguntas, 'b', n) : ''}
     <h2 id="b-te">🎪 Elegir eventos</h2><section class="punto"><h3>Qué puede pasar cada día en el reino</h3><p>Hay ${porElegir().length} eventos propuestos, de los más pequeños a los más grandes. Di cuáles te gustan: con un toque basta.</p><div class="enlaces"><button type="button" data-grupo-ir="eventos">🎪 Ir a elegir eventos</button></div></section>
@@ -334,7 +336,7 @@ function pintaBichos() {
   const pocion = (p) => `<section class="pocima"><h4>${esc(p.n)}. ${esc(p.nombre)}</h4><p>${esc(p.hace)}.</p>${p.pega ? `<p><b>La pega:</b> ${esc(p.pega[0].toLowerCase() + p.pega.slice(1))}.</p>` : ''}<p class="f-meta">Lleva ${esc(p.lleva)}.</p><p class="f-meta">${esc(p.uso)} · cuesta ${p.coste}${p.precio ? ` · se vendería a ${p.precio}` : ''} · entrega ${p.fase}</p>${p.nota ? `<p class="f-meta">${esc(p.nota)}</p>` : ''}</section>`;
   const pide = (de, a) => B.preguntas.slice(de, a).map((p, i) => htmlPregunta(p, [], de + i + 1)).join('');
   $('#decide').innerHTML = `<h2>🦋 Bichos y plantas con más peso</h2><p class="lema">${esc(B.entrada.lema)}</p>
-    ${B.notas ? `<p><span class="chapa nota">⭐ ${B.notas.map((x) => String(x).replace('.', ',')).join(' y ')} sobre 10</span></p><p class="f-meta">La nota de los dos revisores. Vacas y Redox han dado el sí a empezar. Las ocho preguntas de abajo siguen abiertas.</p>` : '<p class="f-meta">Vacas y Redox han dado el sí a empezar. Las ocho preguntas de abajo siguen abiertas.</p>'}
+    ${B.notas ? `<p><span class="chapa nota">⭐ ${B.notas.map((x) => String(x).replace('.', ',')).join(' y ')} sobre 10</span></p><p class="f-meta">La nota de los dos revisores. Vacas y Redox han dado el sí a empezar. Tus preguntas ya están contestadas, menos la Madre Cal, que está en «Te toca».</p>` : '<p class="f-meta">Vacas y Redox han dado el sí a empezar. Tus preguntas ya están contestadas, menos la Madre Cal, que está en «Te toca».</p>'}
     <div class="enlaces">${[...(B.preguntas.length ? [['preguntas', '❓ Las preguntas']] : []), ['enemigos', '👹 Tus 14 enemigos'], ['panal', '🍯 El panal'], ['vasija', '🏺 La vasija'], ['recoger', '🌿 Plantas y red'], ['pociones', '⚗️ Pociones'], ['consejo', '👍 Lo que recomiendo'], ['orden', '🪜 En qué orden']].map(([a, t]) => `<button type="button" data-salta="${a}">${t}</button>`).join('')}</div>
     <h2>En un minuto</h2>${lista2(B.entrada.puntos)}<p class="f-meta">${esc(B.entrada.signos)}</p>
     <h2>Cómo encaja todo</h2>${B.circuito.map(([e, a, x, y]) => `<div class="pieza"><span aria-hidden="true">${e}</span><p><b>${esc(a)}</b></p><p>${esc(x)}</p><p>Hoy: ${esc(y[0].toLowerCase() + y.slice(1))}</p></div>`).join('')}
@@ -419,7 +421,7 @@ function htmlPregunta(p, yaVistas, n) {
   return `<section class="pregunta" data-q="${p.id}"><span class="chapa">${p.quien === 'Los dos' ? '👥 Los dos' : `👤 ${esc(p.quien)}`}</span><h3 id="t-${p.id}">${n ? `<span class="num">${n}.</span> ` : ''}${esc(p.titulo)}</h3><p>${esc(p.porque)}</p>
     ${n && p.por ? `<p class="espera">Va antes porque: ${esc(p.por[0].toLowerCase() + p.por.slice(1))}</p>` : ''}${!n && p.primera ? '<p class="espera">Está entre las primeras.</p>' : ''}${!n && p.espera ? `<p class="espera">⏳ Puede esperar. Antes hay que decidir ${esc(p.espera)}.</p>` : ''}
     ${p.tabla ? `<table>${p.tabla.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${esc(c)}</td>` : `<th scope="col">${esc(c)}</th>`)).join('')}</tr>`).join('')}</table>` : ''}
-    ${fs.every((f) => yaVistas.includes(f)) ? '' : tiraFichas(fs)}
+    ${fs.every((f) => yaVistas.includes(f)) ? '' : tiraFichas(fs)}${(p.fotos ?? []).map(([t, d]) => `<figure class="foto"><img src="data:image/png;base64,${d}" alt="${esc(t)}"></figure>`).join('')}
     <div class="opciones" role="group" aria-labelledby="t-${p.id}">${p.opciones.map(([a, b], i) => `<button type="button" data-o="${i}" aria-pressed="${v.v === 'ABCDE'[i]}"><b>${'ABCDE'[i]}. ${esc(a)}${i ? '' : ' 👍'}</b>${b ? `<span>${esc(b)}</span>` : ''}</button>`).join('')}</div>
     <textarea data-nota placeholder="Otra cosa, o un matiz (opcional)" aria-label="Nota: ${esc(p.titulo)}">${esc(v.t)}</textarea></section>`;
 }
