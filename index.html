@@ -271,7 +271,7 @@ function pintaEmpieza() {
   <h2>Las piezas que sirven para casi todo</h2><p class="que">Hechas una vez, valen para muchas ideas.</p>${r.piezas.map(([n, h, f, s]) => `<div class="pieza"><span title="${HAY[h][1]}">${HAY[h][0]}</span><p><b>${esc(n)}</b></p><p>${esc(f)}</p><p>Sirve para: ${esc(s)}.</p></div>`).join('')}
   <p class="f-meta">✅ ya hay una base · 🟡 hay una parte · ❌ no existe</p>
   <h2>Ojo con esto antes de programar</h2>${r.ojo.map(([a, b]) => `<section class="patron"><h3>${esc(a)}</h3><p>${esc(b)}</p></section>`).join('')}
-  <h2>Por dónde seguir</h2><ol>${r.orden.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><div class="enlaces"><button type="button" data-tema-ir="primero">❓ Ir a las ${D.primero.length} primeras preguntas</button>${D.inventos.length ? `<button type="button" data-tema-ir="invencion">🧪 Ver Agente Invención</button>` : ''}</div>`;
+  <h2>Por dónde seguir</h2><ol>${r.orden.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><div class="enlaces"><button type="button" data-tema-ir="primero">❓ Ver lo siguiente que hay que decidir</button>${D.inventos.length ? `<button type="button" data-tema-ir="invencion">🧪 Ver Agente Invención</button>` : ''}</div>`;
 }
 const cerradas = () => D.cerradas.flatMap((t) => t.preguntas);
 const contestadas = () => preguntas().filter((p) => votos['q_' + p.id]?.v).length;
@@ -336,8 +336,8 @@ function pintaDecide() {
   let h;
   if (tema === 'primero') {
     const q = preguntas(), l = D.primero.map(([id, por]) => ({ ...q.find((p) => p.id === id), por })).filter((p) => p.id);
-    h = `<h2>Contestad primero estas ${l.length}</h2><p class="que">Frenan trabajo que ya habéis aprobado. Las otras ${q.length - l.length} esperan a que cerréis el contenido: son detalles de ideas concretas.</p>
-      <button type="button" class="todas" data-todas="primero">👍 Acepto lo recomendado en las ${l.length}</button>${l.map((p, n) => htmlPregunta(p, [], n + 1)).join('')}`;
+    h = `<h2>${l.length > 1 ? `Contestad primero estas ${l.length}` : l.length ? 'Solo queda una' : 'No queda nada que os frene'}</h2><p class="que">${l.length > 1 ? 'Frenan trabajo que ya habéis aprobado.' : ''} Las otras ${q.length - l.length} esperan a que cerréis el contenido: son detalles de ideas concretas.</p>
+      ${l.length > 1 ? `<button type="button" class="todas" data-todas="primero">👍 Acepto lo recomendado en las ${l.length}</button>` : ''}${l.map((p, n) => htmlPregunta(p, [], n + 1)).join('')}`;
   } else if (tema === 'invencion') {
     const l = D.inventos.filter((i) => !tipo || i.tipo === tipo);
     h = `<h2>🧪 Agente Invención</h2><p class="que">${D.inventos.length} propuestas mías, no de Vacas. Salen de los diez patrones de «Empieza aquí». Dos revisores las han puntuado por separado, y solo están las que tienen un 9 o más de los dos. La nota mide la idea en papel: si divierte se sabrá al jugarla.</p>
