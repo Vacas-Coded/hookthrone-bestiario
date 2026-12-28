@@ -315,7 +315,7 @@ function pintaBichos() {
   const pocion = (p) => `<section class="pocima"><h4>${esc(p.n)}. ${esc(p.nombre)}</h4><p>${esc(p.hace)}.</p>${p.pega ? `<p><b>La pega:</b> ${esc(p.pega[0].toLowerCase() + p.pega.slice(1))}.</p>` : ''}<p class="f-meta">Lleva ${esc(p.lleva)}.</p><p class="f-meta">${esc(p.uso)} · cuesta ${p.coste}${p.precio ? ` · se vendería a ${p.precio}` : ''} · entrega ${p.fase}</p>${p.nota ? `<p class="f-meta">${esc(p.nota)}</p>` : ''}</section>`;
   const pide = (de, a) => B.preguntas.slice(de, a).map((p, i) => htmlPregunta(p, [], de + i + 1)).join('');
   $('#decide').innerHTML = `<h2>🦋 Bichos y plantas con más peso</h2><p class="lema">${esc(B.entrada.lema)}</p>
-    ${B.notas ? `<p><span class="chapa nota">⭐ ${B.notas.map((x) => String(x).replace('.', ',')).join(' y ')} sobre 10</span></p><p class="f-meta">La nota de los dos revisores. Es una propuesta: no hay nada aprobado.</p>` : '<p class="f-meta">Es una propuesta: no hay nada aprobado.</p>'}
+    ${B.notas ? `<p><span class="chapa nota">⭐ ${B.notas.map((x) => String(x).replace('.', ',')).join(' y ')} sobre 10</span></p><p class="f-meta">La nota de los dos revisores. Vacas y Redox han dado el sí a empezar. Las ocho preguntas de abajo siguen abiertas.</p>` : '<p class="f-meta">Vacas y Redox han dado el sí a empezar. Las ocho preguntas de abajo siguen abiertas.</p>'}
     <div class="enlaces">${[['preguntas', '❓ Las preguntas'], ['enemigos', '👹 Tus 14 enemigos'], ['panal', '🍯 El panal'], ['vasija', '🏺 La vasija'], ['recoger', '🌿 Plantas y red'], ['pociones', '⚗️ Pociones'], ['consejo', '👍 Lo que recomiendo'], ['orden', '🪜 En qué orden']].map(([a, t]) => `<button type="button" data-salta="${a}">${t}</button>`).join('')}</div>
     <h2>En un minuto</h2>${lista2(B.entrada.puntos)}<p class="f-meta">${esc(B.entrada.signos)}</p>
     <h2>Cómo encaja todo</h2>${B.circuito.map(([e, a, x, y]) => `<div class="pieza"><span aria-hidden="true">${e}</span><p><b>${esc(a)}</b></p><p>${esc(x)}</p><p>Hoy: ${esc(y[0].toLowerCase() + y.slice(1))}</p></div>`).join('')}
@@ -344,7 +344,7 @@ function pintaBichos() {
     ${plegado('🔧 Lo que falta por programar', B.motor.map(([k, a, b]) => `<h4>${SI[k]} ${esc(a)}</h4><p>${esc(b)}</p>`).join(''))}
     ${plegado('📝 Qué cambia en los oficios ya escritos', B.sustituye.map(([a, b, x]) => `<p><b>${esc(a)}</b> → ${esc(b)}. <span class="f-meta">${esc(x)}.</span></p>`).join(''))}
     <h2 id="b-preguntas">❓ Las ${B.preguntas.length} preguntas</h2><p class="que">La marcada con 👍 es la que yo elegiría. Al acabar, pulsa «Enviar».</p><button type="button" class="todas" data-todas="bichos">👍 Acepto lo recomendado en las ${B.preguntas.length}</button>
-    <h3>${esc(B.bloques[0][0])}</h3><p class="que">${esc(B.bloques[0][1])}</p>${pide(0, B.empezar)}<h3>${esc(B.bloques[1][0])}</h3><p class="que">${esc(B.bloques[1][1])}</p>${pide(B.empezar)}
+    ${B.empezar ? `<h3>${esc(B.bloques[0][0])}</h3><p class="que">${esc(B.bloques[0][1])}</p>${pide(0, B.empezar)}` : ''}<h3>${esc(B.bloques[1][0])}</h3><p class="que">${esc(B.bloques[1][1])}</p>${pide(B.empezar)}
     <h2>✅ Lo que ya has contestado</h2>${B.contestado.map(([a, b]) => `<section class="pregunta cerrada"><h3>${esc(a)}</h3><p class="resp">✅ ${esc(b)}</p></section>`).join('')}
     ${plegado('🗄️ Ideas guardadas', B.guardado.map(([a, b]) => `<h4>${esc(a)}</h4><p>${esc(b)}</p>`).join(''))}<p>${esc(B.tareas)}</p><p>${esc(B.falta)}</p>`;
 }
