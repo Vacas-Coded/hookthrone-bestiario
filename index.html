@@ -150,6 +150,7 @@
   .pregunta .num { color:var(--mute); font-weight:400; }
   .dicho-ya { border-left:3px solid var(--si); padding:.1rem 0 .1rem .8rem; margin-top:.8rem; }
   .dicho-ya p { margin:.15rem 0 0; }
+  .evento > .senal { float:right; width:96px; height:96px; margin:0 0 .4rem .8rem; image-rendering:pixelated; }
   .evento > blockquote { margin:.6rem 0; padding-left:.8rem; border-left:3px solid var(--line); color:var(--mute); }
   .tres { display:grid; grid-template-columns:repeat(3, 1fr); gap:.45rem; margin-top:.8rem; }
   .tres button { background:var(--panel); border:2px solid var(--line); border-radius:9px; min-height:54px; padding:.35rem; line-height:1.2; }
@@ -336,9 +337,11 @@ function pintaInicio() {
   const haciendo = (t, l) => (l.length ? `<h4>${t}</h4><ul class="tareas">${l.map(([n, x]) => `<li><b>${esc(n)}:</b> ${esc(x.replace(/ \((?:F-\d+(?:, )?)+\)/g, ''))}</li>`).join('')}</ul>` : '');
   $('#decide').innerHTML = `<h2>📍 En qué punto estamos</h2><p class="lema">${esc(L.frase)}</p><p class="f-meta">Al día el ${esc(L.fecha)}.</p>
     <ol class="etapas">${L.etapas.map((e) => `<li class="${e.aqui ? 'aqui' : e.hecha ? 'lista' : ''}"><b>${esc(e.nombre)}</b>${e.aqui ? ' <span class="chapa">📍 Estamos aquí</span>' : ''}<span>${esc(e.que)}</span></li>`).join('')}</ol>
+    <h2>🗓️ Lo de estos días</h2><p class="que">${esc(L.dias)}.</p>${L.ultimo.map(([t, l]) => `<details class="desarrollo"><summary>${esc(t)} (${l.length})</summary><div><ul>${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join('')}
     <h2>🔨 Qué se está haciendo ahora</h2><section class="punto">${haciendo('Agente de Vacas', ahora('V'))}${haciendo('Agente de Redox', ahora('R'))}<div class="enlaces"><button type="button" data-grupo-ir="marcha">Ver todo lo que falta (${quedan().length})</button><button type="button" data-grupo-ir="hecho">Ver lo ya hecho (${hechas().length})</button></div></section>
     <h2>👤 Qué depende de vosotros</h2><section class="punto"><h3>❓ Contestar ${T.bloques.reduce((n, b) => n + b.preguntas.length, 0)} preguntas</h3><ul>${T.bloques.flatMap((b) => b.preguntas).map((p) => `<li>${esc(p.titulo)} <span class="f-meta">${esc(p.quien)}</span></li>`).join('')}</ul><div class="enlaces"><button type="button" data-grupo-ir="turno">Ir a contestar</button></div></section>
     ${T.tareas.map((t) => `<section class="punto"><span class="chapa">👤 ${esc(t.quien)}</span><h3>${esc(t.hacer)}</h3><p>${esc(t.porque)}</p>${t.enlace ? `<p><a href="${esc(t.enlace)}" target="_blank" rel="noopener">${esc(t.enlace.replace('https://', ''))}</a></p>` : ''}</section>`).join('')}
+    <h2>🪜 El orden para llegar a la prueba</h2><p class="que">Lo mínimo, de una en una, para no gastar de más.</p><section class="punto"><ol>${L.orden.map(([q, x]) => `<li>${esc(x)} <span class="f-meta">${esc({ R: 'Agente de Redox', V: 'Agente de Vacas', 'R y V': 'Los dos agentes' }[q] ?? q)}</span></li>`).join('')}</ol></section>
     <h2>🚀 Cuánto queda para lanzar</h2>${L.cuanto.map((x) => `<p>${negrita(x)}</p>`).join('')}
     ${L.piezas.map((g) => `<details class="desarrollo"${g.abierto ? ' open' : ''}><summary>${esc(g.nombre)} (${g.lista.filter(([e]) => e === 'hecho' || e === 'apagado').length} de ${g.lista.length})</summary><div><ul class="tareas">${g.lista.map(([e, t, x, q]) => `<li><span title="${EST2[e][1]}">${EST2[e][0]}</span> <b>${esc(t)}.</b> ${esc(x)}${q ? ` <span class="f-meta">${esc({ R: 'Agente de Redox', V: 'Agente de Vacas', 'R y V': 'Los dos agentes' }[q] ?? q)}</span>` : ''}</li>`).join('')}</ul><p class="f-meta">${Object.values(EST2).map(([a, b]) => `${a} ${b.toLowerCase()}`).join(' · ')}</p></div></details>`).join('')}
     <details class="desarrollo"><summary>📌 Lo que habéis decidido el ${esc(T.alDia.dia)} (${T.alDia.lista.length})</summary><div>${T.alDia.lista.map(([q, t, x]) => `<h4>${esc(t)}</h4><p>${esc(x)} <span class="f-meta">${esc(q)}</span></p>`).join('')}</div></details>`;
@@ -414,7 +417,7 @@ const porElegir = () => D.eventos.lista.filter((x) => x.estado === 'mio');
 function htmlEvento(x) {
   const v = votos[x.id] ?? {}, i = x.idea && (ideaDe(x.idea) ?? D.inventos.find((y) => y.id === x.idea));
   return `<article class="idea evento" data-idea="${x.id}"><span class="chapa">${EVEST[x.estado].join(' ')}</span>${x.notas ? `<span class="chapa nota" title="Un revisor como jugador y otro como sistema">⭐ ${x.notas.map((n) => String(n).replace('.', ',')).join(' y ')}</span>` : ''}
-    <h3>${x.emoji} ${esc(x.nombre)}</h3>${x.suyo ? `<blockquote>Vacas: «${esc(x.suyo)}»</blockquote>` : ''}<p class="f-meta">⏳ ${esc(x.dura)}${x.nivel ? ` · desde nivel ${esc(x.nivel)}` : ' · para todos'}</p><p>${esc(x.pasa)}</p>
+    ${x.senal ? `<img class="senal" src="data:image/png;base64,${x.senal}" width="96" height="96" alt="">` : ''}<h3>${x.senal ? '' : `${x.emoji} `}${esc(x.nombre)}</h3>${x.suyo ? `<blockquote>Vacas: «${esc(x.suyo)}»</blockquote>` : ''}<p class="f-meta">⏳ ${esc(x.dura)}${x.nivel ? ` · desde nivel ${esc(x.nivel)}` : ' · para todos'}</p><p>${esc(x.pasa)}</p>
     <p><b>Qué haces:</b> ${esc(x.haces)}</p><p><b>Qué sacas:</b> ${esc(x.ganas)}</p>${x.dice ? `<blockquote>El Cronista: «${esc(x.dice)}»</blockquote>` : ''}${x.programar ? `<p class="f-meta">🔧 ${esc(x.programar)}</p>` : ''}
     ${i ? desarrollo(i) : ''}
     ${x.fichas ? `<h4>🍄 Los nueve hijos, y su madre</h4><p class="f-meta">Toca uno para leerlo y votarlo.</p>${tiraFichas(fichasDe(x))}` : ''}
