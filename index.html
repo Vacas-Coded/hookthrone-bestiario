@@ -233,7 +233,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['inicio', '📍 Dónde estamos'], ['turno', '❓ Te toca'], ['marcha', '🔨 Lo que falta'], ['eventos', '🎪 Eventos'], ['invencion', '🧪 Agente Invención'], ['hecho', '✅ Ya hecho'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
+const GRUPOS = [['inicio', '📍 Dónde estamos'], ['agenda', '📞 Para la llamada'], ['turno', '❓ Te toca'], ['marcha', '🔨 Lo que falta'], ['eventos', '🎪 Eventos'], ['invencion', '🧪 Agente Invención'], ['hecho', '✅ Ya hecho'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
 // Archivo (Vacas, 29-dic 07:06): lo ya decidido o escrito no lleva pestaña. Se abre desde «Ya hecho».
 const ARCHIVO = { cerradas: ['✅ Vuestras respuestas', 'Todo lo que habéis contestado, con vuestras palabras.'], bichos: ['🦋 Bichos y plantas', 'Los 14 enemigos, las plantas y las 26 pociones. Contestado y en manos de R.'], gremio: ['📜 El Gremio', 'Los 39 encargos escritos. Aprobado.'],
   decidir: ['🧠 Vuestras ideas, a fondo', 'Cada idea desarrollada. Ya no queda ninguna pregunta.'], llamada: ['📞 La llamada del 27 de diciembre', 'Procesada: lo decidido está repartido por la página.'], empieza: ['🧭 Cómo piensa Vacas', 'La lógica de sus ideas, para Redox.'] };
@@ -262,8 +262,8 @@ const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}
 
 const deTema = (t) => t.ideas.flatMap((i) => i.preguntas);
 const preguntas = () => D.decidir.flatMap(deTema);
-const PROPIAS = ['inicio', 'turno', 'marcha', 'eventos', 'invencion', 'hecho', ...Object.keys(ARCHIVO)];
-const PINTA = { inicio: pintaInicio, turno: pintaTurno, marcha: pintaMarcha, eventos: pintaEventos, invencion: pintaDecide, hecho: pintaHecho, cerradas: pintaCerradas, bichos: pintaBichos, gremio: pintaGremio, decidir: pintaDecide, llamada: pintaLlamada, empieza: pintaEmpieza };
+const PROPIAS = ['agenda', 'inicio', 'turno', 'marcha', 'eventos', 'invencion', 'hecho', ...Object.keys(ARCHIVO)];
+const PINTA = { inicio: pintaInicio, agenda: pintaAgenda, turno: pintaTurno, marcha: pintaMarcha, eventos: pintaEventos, invencion: pintaDecide, hecho: pintaHecho, cerradas: pintaCerradas, bichos: pintaBichos, gremio: pintaGremio, decidir: pintaDecide, llamada: pintaLlamada, empieza: pintaEmpieza };
 /** Abre una pestaña o una página del archivo. */
 function ve(g) { grupo = g; $('#busca').value = ''; pintaRejilla(); $('#grupos [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 /** Lo que sale en una pestaña. En Equipamiento, también los legendarios (antes «únicos»): son su rareza máxima. */
@@ -331,6 +331,14 @@ function pintaHecho() {
     <h2>🧱 Terminado, por temas</h2>${D.marcha.map((b) => { const v = b.V.filter(([e]) => e === 'hecho'), r = b.R.filter(([e]) => e === 'hecho'); return v.length + r.length ? `<details class="desarrollo"><summary>${esc(b.nombre)} (${v.length + r.length})</summary><div>${lineas('Escrito y dibujado', v)}${lineas('Programado', r)}</div></details>` : ''; }).join('')}`;
 }
 /** La primera pestaña: en qué punto estamos, qué se hace, qué depende de vosotros y cuánto queda (bestiario/lanzar.py). */
+/** Lo que tienen que hablar Vacas y Redox (bestiario/agenda.py). */
+function pintaAgenda() {
+  const A = D.agenda;
+  $('#decide').innerHTML = `<h2>📞 ${esc(A.titulo)}</h2><p class="lema">${esc(A.frase)}</p><p class="f-meta">👍 es lo que yo haría. Decidís vosotros.</p>
+    ${A.decidir.map(([t, q, l]) => `<h2>${esc(t)}</h2><p class="que">${esc(q)}</p>${l.map(([n, a, b, c]) => `<section class="punto"><h3>${n}. ${esc(a)}</h3><p>👍 ${esc(b)}</p><p class="f-meta">${esc(c)}</p></section>`).join('')}`).join('')}
+    <h2>✋ Lo que solo podéis hacer vosotros</h2>${A.trabajo.map(([q, a, b, e]) => `<section class="punto"><span class="chapa">👤 ${esc(q)}</span><h3>${esc(a)}</h3><p>${esc(b)}</p>${e ? `<p><a href="${esc(e)}" target="_blank" rel="noopener">${esc(e.replace('https://', ''))}</a></p>` : ''}</section>`).join('')}
+    <h2>🕒 Hoy no hace falta hablar de</h2><ul>${A.espera.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="lema">${esc(A.cierre)}</p>`;
+}
 function pintaInicio() {
   const L = D.lanzar, T = D.turno, ahora = (q) => D.marcha.flatMap((b) => b[q].filter(([e]) => e === 'ahora').map(([, x]) => [b.nombre, x]));
   const EST2 = { hecho: ['✅', 'Hecho'], apagado: ['💤', 'Hecho y apagado'], medias: ['🟡', 'A medias'], nada: ['⬜', 'Sin empezar'] };
@@ -511,7 +519,7 @@ function pintaRejilla() {
 }
 function cuenta() {
   const ya = new Set(cerradas().map((p) => 'q_' + p.id)), n = Object.entries(votos).filter(([k, v]) => !ya.has(k) && (v.v || v.t)).length, g = deGrupo(grupo), h = g.filter((f) => votos[f.id]?.v).length;
-  $('#cuenta').textContent = grupo === 'inicio' ? `❓ ${deTurno().length} preguntas os esperan` : grupo === 'hecho' ? `✅ ${hechas().length} cosas hechas` : grupo === 'invencion' ? `🧪 ${D.inventos.filter((i) => votos[i.id]?.v).length} de ${D.inventos.length} vistas` : grupo === 'turno' ? `❓ ${deTurno().filter((p) => votos['q_' + p.id]?.v).length} de ${deTurno().length} contestadas` : grupo === 'marcha' ? `🔨 Quedan ${quedan().length} cosas por hacer` : grupo === 'gremio' ? `📜 ${D.gremio.camino.length + D.gremio.tierras.reduce((n, [, l]) => n + l.length, 0)} encargos escritos` : grupo === 'eventos' ? `🎪 ${porElegir().filter((x) => votos[x.id]?.v).length} de ${porElegir().length} elegidos` : grupo === 'bichos' ? `🦋 ${D.bichos.preguntas.filter((p) => votos['q_' + p.id]?.v).length} de ${D.bichos.preguntas.length} contestadas` : grupo === 'llamada' ? '📞 Llamada del 27 de diciembre' : grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'empieza' ? '🧭 Diez patrones, cinco minutos' : grupo === 'decidir' ? (preguntas().length ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `🧠 ${D.decidir.reduce((n, t) => n + t.ideas.length, 0)} ideas desarrolladas`) : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
+  $('#cuenta').textContent = grupo === 'agenda' ? '📞 18 cosas, unos 35 minutos' : grupo === 'inicio' ? `❓ ${deTurno().length} preguntas os esperan` : grupo === 'hecho' ? `✅ ${hechas().length} cosas hechas` : grupo === 'invencion' ? `🧪 ${D.inventos.filter((i) => votos[i.id]?.v).length} de ${D.inventos.length} vistas` : grupo === 'turno' ? `❓ ${deTurno().filter((p) => votos['q_' + p.id]?.v).length} de ${deTurno().length} contestadas` : grupo === 'marcha' ? `🔨 Quedan ${quedan().length} cosas por hacer` : grupo === 'gremio' ? `📜 ${D.gremio.camino.length + D.gremio.tierras.reduce((n, [, l]) => n + l.length, 0)} encargos escritos` : grupo === 'eventos' ? `🎪 ${porElegir().filter((x) => votos[x.id]?.v).length} de ${porElegir().length} elegidos` : grupo === 'bichos' ? `🦋 ${D.bichos.preguntas.filter((p) => votos['q_' + p.id]?.v).length} de ${D.bichos.preguntas.length} contestadas` : grupo === 'llamada' ? '📞 Llamada del 27 de diciembre' : grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'empieza' ? '🧭 Diez patrones, cinco minutos' : grupo === 'decidir' ? (preguntas().length ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `🧠 ${D.decidir.reduce((n, t) => n + t.ideas.length, 0)} ideas desarrolladas`) : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
   $('#abre-enviar').disabled = !n;
   $('#abre-enviar').textContent = n ? `Enviar (${n})` : 'Enviar';
 }
