@@ -189,6 +189,9 @@
   .cerrada summary { cursor:pointer; min-height:28px; }
   [hidden] { display:none !important; }
 .foto{margin:.8rem 0}.foto img{width:100%;height:auto;border-radius:6px;display:block}
+.etapas{list-style:none;margin:1rem 0;padding:0;counter-reset:e}.etapas li{counter-increment:e;position:relative;padding:.1rem 0 1rem 2.6rem;border-left:2px solid #3a342b;margin-left:.9rem}
+.etapas li:last-child{border-color:transparent;padding-bottom:0}.etapas li::before{content:counter(e);position:absolute;left:-1rem;top:0;width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;background:#1e1a15;border:2px solid #3a342b;font-weight:700}
+.etapas li.aqui::before{background:#d8a441;border-color:#d8a441;color:#14110d}.etapas li.lista::before{content:'✓'}.etapas li>span:not(.chapa){display:block;opacity:.85}
 </style>
 </head>
 <body>
@@ -199,9 +202,9 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>En «Te toca» están las preguntas que esperan tu respuesta. En «En marcha», quién hace qué. En «Eventos», lo que puede pasar cada día. Lo que ya habéis contestado pasa a «Cosas cerradas».</p>
+      <p>En «Dónde estamos», cómo va el juego y qué falta para lanzarlo. En «Te toca», lo que espera vuestra respuesta. Lo terminado está en «Ya hecho».</p>
     </header>
-    <details class="explica">
+    <details class="explica" id="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
       <ol>
         <li><b>Jefes, minijefes y enemigos: siempre se pelea.</b> Algunos te dicen una frase antes de empezar, y nada más.</li>
@@ -229,14 +232,17 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['turno', '❓ Te toca'], ['marcha', '🔨 En marcha'], ['eventos', '🎪 Eventos'], ['gremio', '📜 Gremio'], ['bichos', '🦋 Bichos y plantas'], ['decidir', '🧠 Ideas a fondo'], ['cerradas', '✅ Cosas cerradas'], ['llamada', '📞 La llamada'], ['empieza', '🧭 Cómo piensa Vacas'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
+const GRUPOS = [['inicio', '📍 Dónde estamos'], ['turno', '❓ Te toca'], ['marcha', '🔨 Lo que falta'], ['eventos', '🎪 Eventos'], ['invencion', '🧪 Agente Invención'], ['hecho', '✅ Ya hecho'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
+// Archivo (Vacas, 29-dic 07:06): lo ya decidido o escrito no lleva pestaña. Se abre desde «Ya hecho».
+const ARCHIVO = { cerradas: ['✅ Vuestras respuestas', 'Todo lo que habéis contestado, con vuestras palabras.'], bichos: ['🦋 Bichos y plantas', 'Los 14 enemigos, las plantas y las 26 pociones. Contestado y en manos de R.'], gremio: ['📜 El Gremio', 'Los 39 encargos escritos. Aprobado.'],
+  decidir: ['🧠 Vuestras ideas, a fondo', 'Cada idea desarrollada. Ya no queda ninguna pregunta.'], llamada: ['📞 La llamada del 27 de diciembre', 'Procesada: lo decidido está repartido por la página.'], empieza: ['🧭 Cómo piensa Vacas', 'La lógica de sus ideas, para Redox.'] };
 // Dos zonas (Vacas, 29-dic): lo que se trabaja y las fichas del juego. Todo lo que no esté en FICHAS es trabajo.
 const FICHAS = ['jefe', 'minijefe', 'elite', 'enemigo', 'errante', 'vecino', 'mascota', 'montura', 'equipo', 'unico', 'idea'];
 const EQ = { arma: '🗡️ Armas', armadura: '🛡️ Armaduras', herramienta: '⛏️ Herramientas', joya: '💍 Joyas', bolsa: '🎒 Bolsas', pocion: '🧪 Pociones', comida: '🍖 Comida', runa: '📜 Runas y rarezas' };
 const ESTADO = { juego: ['✅', 'Ya en el juego'], pruebas: ['🧪', 'Hecho, pasando pruebas'], escrito: ['📝', 'Escrito, sin programar'], propuesta: ['💡', 'Propuesta nueva'], idea: ['💭', 'Solo una idea'], textos: ['📖', 'Solo se le nombra'], otra: ['🗄️', 'Guardado para otra temporada'] };
 const VOTO = { si: ['✅', 'Me gusta'], luego: ['🕒', 'Guardar'], no: ['❌', 'Fuera'] }; // sin fechas: se deciden al cerrar el contenido (G-01)
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: vale para esta visita */ } } };
-let D, votos = guarda.lee('bestiario-votos', {}), grupo = 'turno', tema = 'primero', tipo = '', clase = '', punto = '', tam = '', que = '', lista = [], abierta = -1, giro = 1;
+let D, votos = guarda.lee('bestiario-votos', {}), grupo = 'inicio', tema = 'mecanicas', tipo = '', clase = '', punto = '', tam = '', que = '', lista = [], abierta = -1, giro = 1;
 
 const uri = (i) => `url(data:image/png;base64,${i.d})`;
 /** El dibujo a ×1, ×1,5, ×2…, que quepa en ancho × alto. Si van dos, los dos a la misma escala. */
@@ -255,7 +261,10 @@ const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}
 
 const deTema = (t) => t.ideas.flatMap((i) => i.preguntas);
 const preguntas = () => D.decidir.flatMap(deTema);
-const PROPIAS = ['turno', 'empieza', 'marcha', 'eventos', 'gremio', 'bichos', 'llamada', 'decidir', 'cerradas'];
+const PROPIAS = ['inicio', 'turno', 'marcha', 'eventos', 'invencion', 'hecho', ...Object.keys(ARCHIVO)];
+const PINTA = { inicio: pintaInicio, turno: pintaTurno, marcha: pintaMarcha, eventos: pintaEventos, invencion: pintaDecide, hecho: pintaHecho, cerradas: pintaCerradas, bichos: pintaBichos, gremio: pintaGremio, decidir: pintaDecide, llamada: pintaLlamada, empieza: pintaEmpieza };
+/** Abre una pestaña o una página del archivo. */
+function ve(g) { grupo = g; $('#busca').value = ''; pintaRejilla(); $('#grupos [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 /** Lo que sale en una pestaña. En Equipamiento, también los legendarios (antes «únicos»): son su rareza máxima. */
 const deGrupo = (g) => D.fichas.filter((f) => f.grupo === g || (g === 'equipo' && f.grupo === 'unico'));
 const TIPOS = { enemigo: '👹 Enemigos', evento: '🎪 Eventos', mecanica: '⚙️ Mecánicas', arma: '⚔️ Armas y objetos', poder: '✨ Poderes', economia: '🪙 Economía y ciudad' };
@@ -281,7 +290,7 @@ function desarrollo(i, abierto = false) {
 function pintaEmpieza() {
   const r = D.resumen, ir = (ids) => `<div class="enlaces">${ids.map((x) => ideaDe(x)).filter(Boolean).map((i) => `<button type="button" data-idea-ir="${i.id}">${esc(i.nombre)}</button>`).join('')}</div>`;
   const HAY = { si: ['✅', 'Ya hay una base'], medio: ['🟡', 'Hay una parte'], no: ['❌', 'No existe'] };
-  $('#decide').innerHTML = `<p class="cambio"><b>📞 Antes de leer:</b> el 27 de diciembre decidisteis casi todo en una llamada, y el 28 Vacas contestó las dudas. Donde algo de aquí no coincida, manda aquello.</p><div class="enlaces"><button type="button" data-grupo-ir="marcha">🔨 Ver qué se está haciendo</button><button type="button" data-grupo-ir="llamada">📞 Leer lo decidido</button></div><h2>La lógica de Vacas, para Redox</h2><p class="lema">${esc(r.frase)}</p><p class="f-meta">${esc(r.leer)}</p>
+  $('#decide').innerHTML = `<p class="cambio"><b>📞 Antes de leer:</b> el 27 de diciembre decidisteis casi todo en una llamada, y el 28 Vacas contestó las dudas. Donde algo de aquí no coincida, manda aquello.</p><div class="enlaces"><button type="button" data-grupo-ir="marcha">🔨 Ver lo que falta</button><button type="button" data-grupo-ir="llamada">📞 Leer lo decidido</button></div><h2>La lógica de Vacas, para Redox</h2><p class="lema">${esc(r.frase)}</p><p class="f-meta">${esc(r.leer)}</p>
   <h2>Los diez patrones</h2>${r.patrones.map((p, n) => `<section class="patron"><h3>${n + 1}. ${esc(p.nombre)}</h3><p><b>Qué busca:</b> ${esc(p.busca)}</p>
     ${p.citas.map(([x, h]) => `<blockquote>«${esc(x)}» <small>${esc(h)}</small></blockquote>`).join('')}
     <p><b>La regla:</b> ${esc(p.regla)}</p><p><b>La duda:</b> ${esc(p.duda)}</p>${ir(p.ideas)}</section>`).join('')}
@@ -303,14 +312,36 @@ function pintaLlamada() {
 }
 const HECHO = { hecho: ['✅', 'Hecho'], ahora: ['🔨', 'Ahora'], luego: ['⏭️', 'Después'] };
 const porHacer = (q) => D.marcha.reduce((n, b) => n + b[q].filter(([e]) => e === 'ahora').length, 0);
-/** Lo decidido, y qué falta de cada uno (bestiario/marcha.py). */
+const pend = (b, q) => b[q].filter(([e]) => e !== 'hecho');
+const quedan = () => D.marcha.flatMap((b) => [...pend(b, 'V'), ...pend(b, 'R')]);
+const hechas = () => D.marcha.flatMap((b) => [...b.V, ...b.R].filter(([e]) => e === 'hecho'));
+const lineas = (t, x) => (x.length ? `<h4>${t}</h4><ul class="tareas">${x.map(([e, y]) => `<li><span title="${HECHO[e][1]}">${HECHO[e][0]}</span> ${esc(y)}</li>`).join('')}</ul>` : '');
+/** Lo que falta de lo ya decidido (bestiario/marcha.py). Lo hecho va en «Ya hecho». */
 function pintaMarcha() {
-  const l = (t, x) => (x.length ? `<h4>${t}</h4><ul class="tareas">${x.map(([e, y]) => `<li><span title="${HECHO[e][1]}">${HECHO[e][0]}</span> ${esc(y)}</li>`).join('')}</ul>` : '');
-  $('#decide').innerHTML = `<h2>🔨 Lo que ya está decidido, y quién lo está haciendo</h2><p class="que">Con vuestras respuestas del 28 de diciembre. ✅ hecho · 🔨 ahora · ⏭️ después.</p>
-    ${D.marcha.map((b) => `<section class="punto" id="m-${b.id}"><h3>${esc(b.nombre)}</h3><h4>Lo que mandáis</h4><ul>${b.listo.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${l('Nos toca a nosotros (Vacas)', b.V)}${l('Le toca a Redox', b.R)}
-      <div class="enlaces">${b.ideas.map((x) => ideaDe(x)).filter(Boolean).map((i) => `<button type="button" data-idea-ir="${i.id}">${esc(i.nombre)}</button>`).join('')}</div></section>`).join('')}
-    <h2>⏳ Espera a que cerréis el contenido</h2><p class="que">Nada de esto se decide ni se pregunta hasta que lo digáis los dos.</p><ul>${D.esperaCierre.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-    <div class="enlaces"><button type="button" data-grupo-ir="turno">❓ Ver lo que os toca contestar</button></div>`;
+  $('#decide').innerHTML = `<h2>🔨 Lo que falta de lo que ya habéis decidido</h2><p class="que">🔨 se está haciendo ahora · ⏭️ viene después. Lo terminado está en «Ya hecho».</p>
+    ${D.marcha.filter((b) => pend(b, 'V').length + pend(b, 'R').length).map((b) => `<section class="punto" id="m-${b.id}"><h3>${esc(b.nombre)}</h3>${lineas('Agente de Vacas', pend(b, 'V'))}${lineas('Agente de Redox', pend(b, 'R'))}
+      <details class="desarrollo"><summary>Lo que decidisteis</summary><div><ul>${b.listo.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></details></section>`).join('')}
+    <h2>⏳ Espera a que cerréis el contenido</h2><p class="que">Nada de esto se decide ni se pregunta hasta que lo digáis los dos.</p><ul>${D.esperaCierre.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+/** Todo lo terminado, por temas, y el archivo (Vacas, 29-dic 07:06). */
+function pintaHecho() {
+  $('#decide').innerHTML = `<h2>✅ Lo que ya está hecho</h2><p class="que">Lo que ya está decidido, escrito, dibujado o construido. Mucho está apagado hasta que cerréis el contenido.</p>
+    <h2>📂 Para consultar</h2>${Object.entries(ARCHIVO).map(([g, [t, x]]) => `<section class="punto"><h3>${t}</h3><p>${esc(x)}</p><div class="enlaces"><button type="button" data-grupo-ir="${g}">Abrir</button></div></section>`).join('')}
+    <h2>🧱 Terminado, por temas</h2>${D.marcha.map((b) => { const v = b.V.filter(([e]) => e === 'hecho'), r = b.R.filter(([e]) => e === 'hecho'); return v.length + r.length ? `<details class="desarrollo"><summary>${esc(b.nombre)} (${v.length + r.length})</summary><div>${lineas('Escrito y dibujado', v)}${lineas('Programado', r)}</div></details>` : ''; }).join('')}`;
+}
+/** La primera pestaña: en qué punto estamos, qué se hace, qué depende de vosotros y cuánto queda (bestiario/lanzar.py). */
+function pintaInicio() {
+  const L = D.lanzar, T = D.turno, ahora = (q) => D.marcha.flatMap((b) => b[q].filter(([e]) => e === 'ahora').map(([, x]) => [b.nombre, x]));
+  const EST2 = { hecho: ['✅', 'Hecho'], apagado: ['💤', 'Hecho y apagado'], medias: ['🟡', 'A medias'], nada: ['⬜', 'Sin empezar'] };
+  const haciendo = (t, l) => (l.length ? `<h4>${t}</h4><ul class="tareas">${l.map(([n, x]) => `<li><b>${esc(n)}:</b> ${esc(x.replace(/ \((?:F-\d+(?:, )?)+\)/g, ''))}</li>`).join('')}</ul>` : '');
+  $('#decide').innerHTML = `<h2>📍 En qué punto estamos</h2><p class="lema">${esc(L.frase)}</p><p class="f-meta">Al día el ${esc(L.fecha)}.</p>
+    <ol class="etapas">${L.etapas.map((e) => `<li class="${e.aqui ? 'aqui' : e.hecha ? 'lista' : ''}"><b>${esc(e.nombre)}</b>${e.aqui ? ' <span class="chapa">📍 Estamos aquí</span>' : ''}<span>${esc(e.que)}</span></li>`).join('')}</ol>
+    <h2>🔨 Qué se está haciendo ahora</h2><section class="punto">${haciendo('Agente de Vacas', ahora('V'))}${haciendo('Agente de Redox', ahora('R'))}<div class="enlaces"><button type="button" data-grupo-ir="marcha">Ver todo lo que falta (${quedan().length})</button><button type="button" data-grupo-ir="hecho">Ver lo ya hecho (${hechas().length})</button></div></section>
+    <h2>👤 Qué depende de vosotros</h2><section class="punto"><h3>❓ Contestar ${T.bloques.reduce((n, b) => n + b.preguntas.length, 0)} preguntas</h3><ul>${T.bloques.flatMap((b) => b.preguntas).map((p) => `<li>${esc(p.titulo)} <span class="f-meta">${esc(p.quien)}</span></li>`).join('')}</ul><div class="enlaces"><button type="button" data-grupo-ir="turno">Ir a contestar</button></div></section>
+    ${T.tareas.map((t) => `<section class="punto"><span class="chapa">👤 ${esc(t.quien)}</span><h3>${esc(t.hacer)}</h3><p>${esc(t.porque)}</p>${t.enlace ? `<p><a href="${esc(t.enlace)}" target="_blank" rel="noopener">${esc(t.enlace.replace('https://', ''))}</a></p>` : ''}</section>`).join('')}
+    <h2>🚀 Cuánto queda para lanzar</h2>${L.cuanto.map((x) => `<p>${negrita(x)}</p>`).join('')}
+    ${L.piezas.map((g) => `<details class="desarrollo"${g.abierto ? ' open' : ''}><summary>${esc(g.nombre)} (${g.lista.filter(([e]) => e === 'hecho' || e === 'apagado').length} de ${g.lista.length})</summary><div><ul class="tareas">${g.lista.map(([e, t, x, q]) => `<li><span title="${EST2[e][1]}">${EST2[e][0]}</span> <b>${esc(t)}.</b> ${esc(x)}${q ? ` <span class="f-meta">${esc({ R: 'Agente de Redox', V: 'Agente de Vacas', 'R y V': 'Los dos agentes' }[q] ?? q)}</span>` : ''}</li>`).join('')}</ul><p class="f-meta">${Object.values(EST2).map(([a, b]) => `${a} ${b.toLowerCase()}`).join(' · ')}</p></div></details>`).join('')}
+    <details class="desarrollo"><summary>📌 Lo que habéis decidido el ${esc(T.alDia.dia)} (${T.alDia.lista.length})</summary><div>${T.alDia.lista.map(([q, t, x]) => `<h4>${esc(t)}</h4><p>${esc(x)} <span class="f-meta">${esc(q)}</span></p>`).join('')}</div></details>`;
 }
 /** Todo lo que hace falta de Vacas y de Redox, junto (bestiario/turno.py). Las ocho de «Bichos y plantas» son las mismas de su pestaña. */
 const deTurno = () => [...D.turno.bloques.flatMap((b) => b.preguntas), ...D.bichos.preguntas];
@@ -318,11 +349,9 @@ function pintaTurno() {
   const T = D.turno, bloque = (nombre, que, l, k, desde) => `<h2 id="b-t${k}">${esc(nombre)}</h2>${que ? `<p class="que">${esc(que)}</p>` : ''}${l.length > 1 ? `<button type="button" class="todas" data-todas="turno:${k}">👍 Acepto lo recomendado en estas ${l.length}</button>` : ''}${l.map((p, i) => htmlPregunta(p, [], desde + i + 1)).join('')}`;
   let n = 0; const partes = T.bloques.map((b, k) => { const h = bloque(b.nombre, b.que, b.preguntas, k, n); n += b.preguntas.length; return h; });
   $('#decide').innerHTML = `<h2>❓ Lo que necesitamos de vosotros</h2><p class="lema">Contesta las que quieras y pulsa «Enviar». Van por orden: las primeras son las que más trabajo desatascan.</p><p class="f-meta">👍 marca la que yo elegiría. Se guardan solas: puedes parar y seguir luego.</p>
-    <details class="desarrollo"><summary>📌 Lo que habéis decidido el ${esc(T.alDia.dia)} (${T.alDia.lista.length})</summary><div>${T.alDia.lista.map(([q, t, x]) => `<h4>${esc(t)}</h4><p>${esc(x)} <span class="f-meta">${esc(q)}</span></p>`).join('')}</div></details>
-    <div class="enlaces">${[...T.bloques.map((b, k) => [k, `${b.nombre} (${b.preguntas.length})`]), ...(D.bichos.preguntas.length ? [['b', `🦋 Bichos y plantas (${D.bichos.preguntas.length})`]] : []), ['e', `🎪 Elegir eventos (${porElegir().length})`], ['h', `✋ Cosas que solo podéis hacer vosotros (${T.tareas.length})`]].map(([k, t]) => `<button type="button" data-salta="t${k}">${esc(t)}</button>`).join('')}</div>
+    <div class="enlaces">${[...T.bloques.map((b, k) => [k, `${b.nombre} (${b.preguntas.length})`]), ...(D.bichos.preguntas.length ? [['b', `🦋 Bichos y plantas (${D.bichos.preguntas.length})`]] : []), ['e', `🎪 Elegir eventos (${porElegir().length})`]].map(([k, t]) => `<button type="button" data-salta="t${k}">${esc(t)}</button>`).join('')}</div>
     ${partes.join('')}${D.bichos.preguntas.length ? bloque('🦋 Bichos y plantas', 'Pueden esperar: son del panal, los minijefes y la vasija. La propuesta entera está en su pestaña.', D.bichos.preguntas, 'b', n) : ''}
-    <h2 id="b-te">🎪 Elegir eventos</h2><section class="punto"><h3>Qué puede pasar cada día en el reino</h3><p>Hay ${porElegir().length} eventos propuestos, de los más pequeños a los más grandes. Di cuáles te gustan: con un toque basta.</p><div class="enlaces"><button type="button" data-grupo-ir="eventos">🎪 Ir a elegir eventos</button></div></section>
-    <h2 id="b-th">✋ Cosas que solo podéis hacer vosotros</h2>${T.tareas.map((t) => `<section class="punto"><span class="chapa">👤 ${esc(t.quien)}</span><h3>${esc(t.hacer)}</h3><p>${esc(t.porque)}</p>${t.enlace ? `<p><a href="${esc(t.enlace)}" target="_blank" rel="noopener">${esc(t.enlace.replace('https://', ''))}</a></p>` : ''}</section>`).join('')}`;
+    <h2 id="b-te">🎪 Elegir eventos</h2><section class="punto"><h3>Qué puede pasar cada día en el reino</h3><p>Hay ${porElegir().length} eventos propuestos, de los más pequeños a los más grandes. Di cuáles te gustan: con un toque basta.</p><div class="enlaces"><button type="button" data-grupo-ir="eventos">🎪 Ir a elegir eventos</button></div></section>`;
 }
 /** Propuesta de bichos y plantas (Vacas, 28-dic 09:43): bestiario/bichos.py. */
 const negrita = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -406,13 +435,13 @@ function pintaEventos() {
     ${E.tamanos.filter(([k]) => !tam || tam === k).map(([k, t, q]) => { const l = E.lista.filter((x) => x.tam === k && vale(x)); return l.length ? `<h2>${t}</h2><p class="que">${esc(q)}</p>${l.map(htmlEvento).join('')}` : ''; }).join('') || '<p class="que">No hay ninguno con esos filtros.</p>'}`;
 }
 function pintaCerradas() {
-  $('#decide').innerHTML = `<p class="f-meta">Lo que ya habéis contestado y qué pasa con ello. Si algo no es así, dilo en el chat y vuelve a «Te toca».</p>` + D.cerradas.map((t) => `<h2>${esc(t.tema)}</h2>` + t.preguntas.map((p) => {
+  $('#decide').innerHTML = `<p class="f-meta">Lo que ya habéis contestado y qué pasa con ello. Si algo no es así, dilo en el chat y vuelve a «Te toca».</p>` + D.cerradas.map((t) => `<details class="desarrollo"><summary>${esc(t.tema)} (${t.preguntas.length})</summary><div>` + t.preguntas.map((p) => {
     const fs = (p.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
     return `<section class="pregunta cerrada" data-q="${p.id}"><h3>${esc(p.titulo)}</h3><p class="resp">✅ ${esc(p.respuesta)}</p>
     ${p.dicho ? `<blockquote>«${esc(p.dicho)}»</blockquote>` : ''}<p class="sigue"><b>Ahora:</b> ${esc(p.sigue)}</p>
     ${fs.length ? `<div class="ver">${fs.map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ver a ${esc(f.nombre)}">${dibujos(f, 64, 60)}<span>${esc(f.nombre.split(',')[0])}</span></button>`).join('')}</div>` : ''}
     <details><summary>Qué se preguntaba</summary><p>${esc(p.porque)}</p></details><p class="f-meta">${esc(p.quien)}</p></section>`;
-  }).join('')).join('');
+  }).join('') + '</div></details>').join('');
 }
 const fichasDe = (x) => (x?.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
 const tiraFichas = (fs) => (fs.length ? `<div class="ver">${fs.map((f, i) => `<button type="button" data-ver="${i}" aria-label="Ver a ${esc(f.nombre)}">${dibujos(f, 64, 60)}<span>${esc(f.nombre.split(',')[0])}</span></button>`).join('')}</div>` : '');
@@ -440,23 +469,23 @@ function htmlInvento(i, n, abiertos) {
 }
 function pintaDecide() {
   const abiertos = new Set([...document.querySelectorAll('.idea .desarrollo[open]')].map((d) => d.closest('.idea').dataset.idea));
-  const chips = [['primero', '1️⃣ Primero', D.primero.length], ...D.decidir.map((t) => [t.id, t.nombre, t.id === 'llamada' ? deTema(t).length : t.ideas.length]), ...(D.inventos.length ? [['invencion', '🧪 Agente Invención', D.inventos.length]] : [])];
-  if (!chips.some(([x]) => x === tema)) tema = 'primero';
+  const chips = [...(D.primero.length ? [['primero', '1️⃣ Primero', D.primero.length]] : []), ...D.decidir.filter((t) => t.ideas.length).map((t) => [t.id, t.nombre, t.ideas.length])], inv = grupo === 'invencion';
+  if (!chips.some(([x]) => x === tema)) tema = chips[0][0];
   const g = D.decidir.find((t) => t.id === tema);
   let h;
-  if (tema === 'primero') {
+  if (!inv && tema === 'primero') {
     const q = preguntas(), l = D.primero.map(([id, por]) => ({ ...q.find((p) => p.id === id), por })).filter((p) => p.id);
     h = `<h2>${l.length > 1 ? `Contestad primero estas ${l.length}` : l.length ? 'Solo queda una' : 'No queda nada que os frene'}</h2><p class="que">${l.length > 1 ? 'Frenan trabajo que ya habéis aprobado.' : ''} Las otras ${q.length - l.length} esperan a que cerréis el contenido: son detalles de ideas concretas.</p>
       ${l.length > 1 ? `<button type="button" class="todas" data-todas="primero">👍 Acepto lo recomendado en las ${l.length}</button>` : ''}${l.map((p, n) => htmlPregunta(p, [], n + 1)).join('')}`;
-  } else if (tema === 'invencion') {
+  } else if (inv) {
     const l = D.inventos.filter((i) => !tipo || i.tipo === tipo);
-    h = `<h2>🧪 Agente Invención</h2><p class="que">${D.inventos.length} propuestas mías, no de Vacas. Salen de los diez patrones de «Empieza aquí». Dos revisores las han puntuado por separado, y solo están las que tienen un 9 o más de los dos. La nota mide la idea en papel: si divierte se sabrá al jugarla.</p>
+    h = `<h2>🧪 Agente Invención</h2><p class="que">${D.inventos.length} propuestas mías, no de Vacas. Vota las que te gusten, sin prisa. Dos revisores las han puntuado por separado, y solo están las que tienen un 9 o más de los dos. La nota mide la idea en papel: si divierte se sabrá al jugarla.</p>
       <details class="desarrollo"><summary>🔧 Antes de elegir: tres avisos</summary>${D.avisosInv.map(([a, b]) => `<h4>${esc(a)}</h4><p>${esc(b)}</p>`).join('')}</details>
       <div class="temas" role="group" aria-label="Tipo de propuesta"><button type="button" class="chip" data-tipo="" aria-pressed="${!tipo}">Todas</button>${Object.entries(TIPOS).filter(([k]) => D.inventos.some((i) => i.tipo === k)).map(([k, x]) => `<button type="button" class="chip" data-tipo="${k}" aria-pressed="${tipo === k}">${x}<small>${D.inventos.filter((i) => i.tipo === k).length}</small></button>`).join('')}</div>${l.map((i, n) => htmlInvento(i, n, abiertos)).join('')}`;
   } else {
     h = `<h2>${esc(g.nombre)}</h2><p class="que">${esc(g.que)} Abre «Cómo sería…» para ver la idea entera. La marcada con 👍 es la que yo elegiría, y las cifras son de prueba.</p>${deTema(g).length ? `<button type="button" class="todas" data-todas="${g.id}">👍 Acepto lo recomendado en las ${deTema(g).length} de este grupo</button>` : ''}${g.ideas.map((i) => htmlIdea(i, abiertos)).join('')}`;
   }
-  $('#decide').innerHTML = `<div class="temas" role="group" aria-label="Tipo de idea">${chips.map(([id, n, k]) => `<button type="button" class="chip" data-tema="${id}" aria-pressed="${tema === id}">${esc(n)}<small>${k}</small></button>`).join('')}</div>${h}`;
+  $('#decide').innerHTML = inv ? h : `<div class="temas" role="group" aria-label="Tipo de idea">${chips.map(([id, n, k]) => `<button type="button" class="chip" data-tema="${id}" aria-pressed="${tema === id}">${esc(n)}<small>${k}</small></button>`).join('')}</div>${h}`;
 }
 function pintaRejilla() {
   const q = $('#busca').value.trim().toLowerCase(), z = $('#zona').value, e = $('#estado').value;
@@ -466,20 +495,20 @@ function pintaRejilla() {
   const eq = grupo === 'equipo' && !q, raro = ['equipo', 'mascota', 'montura', 'unico'].includes(grupo) && !q;
   $('#clases').hidden = !eq; $('#rareza').hidden = !raro; $('#zona').hidden = raro;
   if (eq) $('#clases').innerHTML = `<button type="button" class="chip" data-clase="" aria-pressed="${!clase}">Todo<small>${deGrupo('equipo').length}</small></button>` + Object.entries(EQ).map(([k, x]) => `<button type="button" class="chip" data-clase="${k}" aria-pressed="${clase === k}">${x}<small>${deGrupo('equipo').filter((f) => f.tipo === k).length}</small></button>`).join('');
-  if (dec) { lista = []; if (grupo === 'turno') pintaTurno(); else if (grupo === 'empieza') pintaEmpieza(); else if (grupo === 'marcha') pintaMarcha(); else if (grupo === 'eventos') pintaEventos(); else if (grupo === 'gremio') pintaGremio(); else if (grupo === 'bichos') pintaBichos(); else if (grupo === 'llamada') pintaLlamada(); else if (grupo === 'decidir') pintaDecide(); else pintaCerradas(); $('#rejilla').innerHTML = ''; }
+  if (dec) { lista = []; PINTA[grupo](); if (ARCHIVO[grupo]) $('#decide').insertAdjacentHTML('afterbegin', '<div class="enlaces"><button type="button" data-grupo-ir="hecho">‹ Volver a «Ya hecho»</button></div>'); $('#rejilla').innerHTML = ''; }
   else lista = D.fichas.filter((f) => (q ? limpia(f.nombre).includes(limpia(q)) : f.grupo === grupo || (grupo === 'equipo' && f.grupo === 'unico')) && (q || grupo !== 'equipo' || !clase || f.tipo === clase) && ($('#rareza').hidden || !$('#rareza').value || (f.rareza ?? '') === ($('#rareza').value === 'sin' ? '' : $('#rareza').value)) && (!z || f.bioma?.includes(z) || f.bioma?.includes('todas')) && (!e || (e === 'voto' ? !votos[f.id]?.v : f.estado === e)));
   if (!dec) $('#rejilla').innerHTML = lista.map((f, i) => `<button type="button" class="carta" data-i="${i}">
     <div class="escena${esCara(f) ? ' cara' : ''}">${f.img ? dibujos(f, 156, 148) : `<span class="emoji" aria-hidden="true">${esc(f.emoji)}</span>`}${votos[f.id]?.v ? `<span class="marca" title="${VOTO[votos[f.id].v][1]}">${VOTO[votos[f.id].v][0]}</span>` : ''}</div>
     <div class="txt"><b>${esc(f.nombre)}</b><span>${esc(sub(f))}</span>${f.rareza !== undefined && f.rareza !== '' ? `<span>${esc(D.rarezas[f.rareza])}</span>` : ''}<span>${ESTADO[f.estado][0]} ${ESTADO[f.estado][1]}</span>${f.premio ? `<span class="gana">${f.icono ? dibujo(f.icono, 24, 24) : '🎁 '}${esc(f.premio[0])}</span>` : ''}${f.charla || (f.grupo === 'vecino' && f.dice) ? '<span>🗣️ Se habla</span>' : ''}</div></button>`).join('');
   $('#vacio').hidden = dec || lista.length > 0;
   const enFichas = FICHAS.includes(grupo);
-  document.querySelectorAll('#grupos .chip').forEach((b) => { b.setAttribute('aria-pressed', String(!q && b.dataset.g === grupo)); b.hidden = FICHAS.includes(b.dataset.g) !== enFichas; });
+  document.querySelectorAll('#grupos .chip').forEach((b) => { b.setAttribute('aria-pressed', String(!q && b.dataset.g === (ARCHIVO[grupo] ? 'hecho' : grupo))); b.hidden = FICHAS.includes(b.dataset.g) !== enFichas; });
   document.querySelectorAll('[data-zona]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.zona === 'fichas') === enFichas)));
-  cuenta();
+  $('#explica').hidden = !enFichas; cuenta();
 }
 function cuenta() {
   const ya = new Set(cerradas().map((p) => 'q_' + p.id)), n = Object.entries(votos).filter(([k, v]) => !ya.has(k) && (v.v || v.t)).length, g = deGrupo(grupo), h = g.filter((f) => votos[f.id]?.v).length;
-  $('#cuenta').textContent = grupo === 'turno' ? `❓ ${deTurno().filter((p) => votos['q_' + p.id]?.v).length} de ${deTurno().length} contestadas` : grupo === 'marcha' ? `🔨 ${porHacer('V')} cosas nuestras en marcha` : grupo === 'gremio' ? `📜 ${D.gremio.camino.length + D.gremio.tierras.reduce((n, [, l]) => n + l.length, 0)} encargos escritos` : grupo === 'eventos' ? `🎪 ${porElegir().filter((x) => votos[x.id]?.v).length} de ${porElegir().length} elegidos` : grupo === 'bichos' ? `🦋 ${D.bichos.preguntas.filter((p) => votos['q_' + p.id]?.v).length} de ${D.bichos.preguntas.length} contestadas` : grupo === 'llamada' ? '📞 Llamada del 27 de diciembre' : grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'empieza' ? '🧭 Diez patrones, cinco minutos' : grupo === 'decidir' && tema === 'invencion' ? `🧪 ${D.inventos.filter((i) => votos[i.id]?.v).length} de ${D.inventos.length} vistas` : grupo === 'decidir' ? (preguntas().length ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `🧠 ${D.decidir.reduce((n, t) => n + t.ideas.length, 0)} ideas desarrolladas`) : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
+  $('#cuenta').textContent = grupo === 'inicio' ? `❓ ${deTurno().length} preguntas os esperan` : grupo === 'hecho' ? `✅ ${hechas().length} cosas hechas` : grupo === 'invencion' ? `🧪 ${D.inventos.filter((i) => votos[i.id]?.v).length} de ${D.inventos.length} vistas` : grupo === 'turno' ? `❓ ${deTurno().filter((p) => votos['q_' + p.id]?.v).length} de ${deTurno().length} contestadas` : grupo === 'marcha' ? `🔨 Quedan ${quedan().length} cosas por hacer` : grupo === 'gremio' ? `📜 ${D.gremio.camino.length + D.gremio.tierras.reduce((n, [, l]) => n + l.length, 0)} encargos escritos` : grupo === 'eventos' ? `🎪 ${porElegir().filter((x) => votos[x.id]?.v).length} de ${porElegir().length} elegidos` : grupo === 'bichos' ? `🦋 ${D.bichos.preguntas.filter((p) => votos['q_' + p.id]?.v).length} de ${D.bichos.preguntas.length} contestadas` : grupo === 'llamada' ? '📞 Llamada del 27 de diciembre' : grupo === 'cerradas' ? `✅ ${cerradas().length} cerradas` : grupo === 'empieza' ? '🧭 Diez patrones, cinco minutos' : grupo === 'decidir' ? (preguntas().length ? `❓ ${contestadas()} de ${preguntas().length} contestadas` : `🧠 ${D.decidir.reduce((n, t) => n + t.ideas.length, 0)} ideas desarrolladas`) : `${GRUPOS.find((x) => x[0] === grupo)[1]}: ${h} de ${g.length} decididos`;
   $('#abre-enviar').disabled = !n;
   $('#abre-enviar').textContent = n ? `Enviar (${n})` : 'Enviar';
 }
@@ -562,12 +591,13 @@ function abreEnviar() {
   $('#borra').onclick = () => { if (confirm('¿Borrar todas tus respuestas?')) { votos = {}; guarda.pon('bestiario-votos', votos); d.close(); pintaRejilla(); } };
 }
 function arranca() {
-  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${g === 'empieza' ? '' : g === 'turno' ? deTurno().length : g === 'marcha' ? porHacer('V') : g === 'gremio' ? D.gremio.camino.length + D.gremio.tierras.reduce((n, [, l]) => n + l.length, 0) : g === 'eventos' ? D.eventos.lista.length : g === 'bichos' ? D.bichos.preguntas.length : g === 'decidir' ? D.decidir.reduce((n, t) => n + t.ideas.length, 0) : g === 'cerradas' ? cerradas().length : g === 'llamada' ? D.llamada.reduce((n, t) => n + t.puntos.length, 0) : deGrupo(g).length}</small></button>`).join('');
+  const NUM = { inicio: '', turno: deTurno().length, marcha: quedan().length, eventos: porElegir().length, invencion: D.inventos.filter((i) => !i.aprobada).length, hecho: hechas().length };
+  $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${NUM[g] ?? deGrupo(g).length}</small></button>`).join('');
   $('#zona').innerHTML = '<option value="">Todas las zonas</option>' + Object.entries(D.zonas).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
   $('#rareza').innerHTML = '<option value="">Todas las rarezas</option>' + Object.entries(D.rarezas).map(([k, t]) => `<option value="${k || 'sin'}">${esc(t)}</option>`).join('');
   $('#estado').innerHTML = '<option value="">Todo</option><option value="voto">Sin decidir</option>' + Object.entries(ESTADO).map(([k, [e, t]]) => `<option value="${k}">${e} ${t}</option>`).join('');
-  $('#grupos').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { grupo = b.dataset.g; $('#busca').value = ''; pintaRejilla(); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
-  document.querySelectorAll('[data-zona]').forEach((b) => { b.onclick = () => { $(`#grupos [data-g=${b.dataset.zona === 'fichas' ? 'jefe' : 'turno'}]`).click(); $('#grupos').scrollLeft = 0; scrollTo(0, 0); dispatchEvent(new Event('resize')); }; });
+  $('#grupos').onclick = (e) => { const b = e.target.closest('.chip'); if (b) ve(b.dataset.g); };
+  document.querySelectorAll('[data-zona]').forEach((b) => { b.onclick = () => { $(`#grupos [data-g=${b.dataset.zona === 'fichas' ? 'jefe' : 'inicio'}]`).click(); $('#grupos').scrollLeft = 0; scrollTo(0, 0); dispatchEvent(new Event('resize')); }; });
   $('#rareza').onchange = pintaRejilla;
   $('#clases').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { clase = b.dataset.clase; pintaRejilla(); } };
   // Carrusel (Vacas y Redox, 27-dic): en el ordenador las últimas pestañas no se veían. Flechas, rueda y arrastrar.
@@ -586,9 +616,9 @@ function arranca() {
   $('#abre-enviar').onclick = abreEnviar;
   $('#decide').onclick = (e) => {
     const b = e.target.closest('button'), id = e.target.closest('[data-q]')?.dataset.q;
-    const ir = (x) => { grupo = 'decidir'; tema = x; pintaRejilla(); $('#grupos [data-g=decidir]').scrollIntoView({ block: 'nearest', inline: 'center' }); };
+    const ir = (x) => { if (x !== 'invencion') tema = x; ve(x === 'invencion' ? x : 'decidir'); };
     if (b?.dataset.punto !== undefined) { punto = b.dataset.punto; pintaLlamada(); return; }
-    if (b?.dataset.grupoIr) { $(`#grupos [data-g=${b.dataset.grupoIr}]`).click(); return scrollTo(0, 0); }
+    if (b?.dataset.grupoIr) { ve(b.dataset.grupoIr); return scrollTo(0, 0); }
     if (b?.dataset.temaIr) { ir(b.dataset.temaIr); return scrollTo(0, $('#decide').offsetTop - 80); }
     if (b?.dataset.ideaIr) { const i = b.dataset.ideaIr; ir(ideaDe(i).tema); const a = $(`[data-idea="${i}"]`), d = $('.desarrollo', a); if (d) d.open = true; return a.scrollIntoView({ block: 'start' }); }
     if (b?.dataset.tam !== undefined || b?.dataset.que !== undefined) { if (b.dataset.tam !== undefined) tam = b.dataset.tam; else que = b.dataset.que; const s = b.dataset.tam !== undefined ? 0 : 1; pintaEventos(); return document.querySelectorAll('#decide .temas')[s].scrollIntoView({ block: 'center' }); }
