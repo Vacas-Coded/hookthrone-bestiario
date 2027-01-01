@@ -203,7 +203,7 @@
   <div class="ancho">
     <header>
       <h1>Bestiario de Hookthrone</h1>
-      <p>En «Dónde estamos», cómo va el juego y qué falta para lanzarlo. En «Te toca», lo que espera vuestra respuesta. Lo terminado está en «Ya hecho».</p>
+      <p>En «Dónde estamos», cómo va el juego y qué falta para lanzarlo. En «Decidir», lo que espera vuestra respuesta. Lo terminado está en «Ya hecho».</p>
     </header>
     <details class="explica" id="explica">
       <summary>🗣️ Con quién se habla y con quién se pelea</summary>
@@ -233,9 +233,9 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GRUPOS = [['inicio', '📍 Dónde estamos'], ['turno', '❓ Te toca'], ['marcha', '🔨 Lo que falta'], ['eventos', '🎪 Eventos'], ['invencion', '🧪 Agente Invención'], ['hecho', '✅ Ya hecho'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
+const GRUPOS = [['inicio', '📍 Dónde estamos'], ['turno', '❓ Decidir'], ['cerradas', '✅ Cosas cerradas'], ['marcha', '🔨 Lo que falta'], ['eventos', '🎪 Eventos'], ['invencion', '🧪 Agente Invención'], ['hecho', '✅ Ya hecho'], ['jefe', '👑 Jefes'], ['minijefe', '👹 Minijefes'], ['elite', '⭐ Élites'], ['enemigo', '🐺 Enemigos'], ['errante', '🧭 Errantes'], ['vecino', '🧺 Vecinos'], ['mascota', '🐾 Mascotas'], ['montura', '🐎 Monturas'], ['equipo', '⚔️ Equipamiento'], ['unico', '🗝️ Objetos legendarios'], ['idea', '💡 Ideas']];
 // Archivo (Vacas, 29-dic 07:06): lo ya decidido o escrito no lleva pestaña. Se abre desde «Ya hecho».
-const ARCHIVO = { cerradas: ['✅ Vuestras respuestas', 'Todo lo que habéis contestado, con vuestras palabras.'], bichos: ['🦋 Bichos y plantas', 'Los 14 enemigos, las plantas y las 26 pociones. Contestado y en manos de R.'], gremio: ['📜 El Gremio', 'Los 39 encargos escritos. Aprobado.'],
+const ARCHIVO = { bichos: ['🦋 Bichos y plantas', 'Los 14 enemigos, las plantas y las 26 pociones. Contestado y en manos de R.'], gremio: ['📜 El Gremio', 'Los 39 encargos escritos. Aprobado.'],
   decidir: ['🧠 Vuestras ideas, a fondo', 'Cada idea desarrollada. Ya no queda ninguna pregunta.'], llamada: ['📞 La llamada del 27 de diciembre', 'Procesada: lo decidido está repartido por la página.'], empieza: ['🧭 Cómo piensa Vacas', 'La lógica de sus ideas, para Redox.'] };
 // Dos zonas (Vacas, 29-dic): lo que se trabaja y las fichas del juego. Todo lo que no esté en FICHAS es trabajo.
 const FICHAS = ['jefe', 'minijefe', 'elite', 'enemigo', 'errante', 'vecino', 'mascota', 'montura', 'equipo', 'unico', 'idea'];
@@ -262,7 +262,7 @@ const sub = (f) => [f.rango ?? '', /^\d/.test(f.nivel ?? '') ? `Nivel ${f.nivel}
 
 const deTema = (t) => t.ideas.flatMap((i) => i.preguntas);
 const preguntas = () => D.decidir.flatMap(deTema);
-const PROPIAS = ['agenda', 'inicio', 'turno', 'marcha', 'eventos', 'invencion', 'hecho', ...Object.keys(ARCHIVO)];
+const PROPIAS = ['agenda', 'inicio', 'turno', 'cerradas', 'marcha', 'eventos', 'invencion', 'hecho', ...Object.keys(ARCHIVO)];
 const PINTA = { inicio: pintaInicio, agenda: pintaAgenda, turno: pintaTurno, marcha: pintaMarcha, eventos: pintaEventos, invencion: pintaDecide, hecho: pintaHecho, cerradas: pintaCerradas, bichos: pintaBichos, gremio: pintaGremio, decidir: pintaDecide, llamada: pintaLlamada, empieza: pintaEmpieza };
 /** Abre una pestaña o una página del archivo. */
 function ve(g) { grupo = g; $('#busca').value = ''; pintaRejilla(); $('#grupos [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -445,8 +445,15 @@ function pintaEventos() {
     <div class="temas" role="group" aria-label="Estado">${chip('que', '', 'Todo', E.lista.length, !que)}${chip('que', 'ya', '👍 Ya estaban', E.lista.length - porElegir().length, que === 'ya')}${chip('que', 'elegir', '💡 Por elegir', porElegir().length, que === 'elegir')}</div>
     ${E.tamanos.filter(([k]) => !tam || tam === k).map(([k, t, q]) => { const l = E.lista.filter((x) => x.tam === k && vale(x)); return l.length ? `<h2>${t}</h2><p class="que">${esc(q)}</p>${l.map(htmlEvento).join('')}` : ''; }).join('') || '<p class="que">No hay ninguno con esos filtros.</p>'}`;
 }
+// F-311 (CEO 31-dic): las respuestas del audio de Vacas del 26-dic van primero y abiertas.
+function ordenCerradas() {
+  const a26 = cerradas().filter((p) => /26 de diciembre/.test(p.quien ?? ''));
+  if (!a26.length) return D.cerradas;
+  return [{ tema: '🎙️ Las respuestas de tu audio del 26 de diciembre', preguntas: a26, abierta: true },
+    ...D.cerradas.map((t) => ({ ...t, preguntas: t.preguntas.filter((p) => !a26.includes(p)) })).filter((t) => t.preguntas.length)];
+}
 function pintaCerradas() {
-  $('#decide').innerHTML = `<p class="f-meta">Lo que ya habéis contestado y qué pasa con ello. Si algo no es así, dilo en el chat y vuelve a «Te toca».</p>` + D.cerradas.map((t) => `<details class="desarrollo"><summary>${esc(t.tema)} (${t.preguntas.length})</summary><div>` + t.preguntas.map((p) => {
+  $('#decide').innerHTML = `<p class="f-meta">Lo que ya habéis contestado y qué pasa con ello. Si algo no es así, dilo en el chat y vuelve a «Decidir».</p>` + ordenCerradas().map((t) => `<details class="desarrollo"${t.abierta ? ' open' : ''}><summary>${esc(t.tema)} (${t.preguntas.length})</summary><div>` + t.preguntas.map((p) => {
     const fs = (p.fichas ?? []).map((i) => D.fichas.find((f) => f.id === i)).filter(Boolean);
     return `<section class="pregunta cerrada" data-q="${p.id}"><h3>${esc(p.titulo)}</h3><p class="resp">✅ ${esc(p.respuesta)}</p>
     ${p.dicho ? `<blockquote>«${esc(p.dicho)}»</blockquote>` : ''}<p class="sigue"><b>Ahora:</b> ${esc(p.sigue)}</p>
@@ -525,10 +532,15 @@ function cuenta() {
 }
 const bloque = (t, x) => (x ? `<h3>${t}</h3><p>${esc(x)}</p>` : '');
 const frases = (t, l) => (l?.length ? `<h3>${t}</h3><ul>${l.map((x) => `<li>«${esc(x)}»</li>`).join('')}</ul>` : '');
+/** J-01: con qué se le gana, con qué no y qué hacer. Las cifras, de la medida de R (bestiario/fichas_jefes.py). */
+function planJefe(p) {
+  return `<h3>🏆 La mejor manera de ganarle</h3><p><b>Llevad ${esc(p.lleva)}.</b> Dejad en casa ${esc(p.deja)}.</p><p>${esc(p.haz)}</p>
+  <p class="f-meta">De cada 100 peleas, cuántas ganan tres de su nivel, con la vida entera, sin conjunto y con la misma arma los tres:</p><dl class="datos">${p.cifras.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+}
 /** Jefes, minijefes e ideas (Vacas, 26-dic): cómo pelea, su historia, dónde está y qué te da. */
 function fichaCombate(f, sitios, zonas) {
   const da = [f.premio && [...f.premio], f.titulo && [`Título: ${f.titulo[0]}`, f.titulo[1]], f.suelta && ['Materiales', f.suelta.join(', ')]].filter(Boolean);
-  return `${bloque('⚔️ Cómo pelea', f.pelea)}${f.pregunta ? `<p class="piensa"><b>Antes de ir:</b> ${esc(f.pregunta)}</p>` : ''}
+  return `${bloque('⚔️ Cómo pelea', f.pelea)}${f.pregunta ? `<p class="piensa"><b>Antes de ir:</b> ${esc(f.pregunta)}</p>` : ''}${f.plan ? planJefe(f.plan) : ''}
   <h3>📖 Su historia</h3><p>${esc(f.historia)}</p>${f.quiere ? `<p class="piensa"><b>Qué quiere:</b> ${esc(f.quiere)}</p>` : ''}
   <h3>📍 Dónde está</h3><p>${esc([sitios, zonas && zonas !== sitios ? zonas : '', f.nivel ? (/^\d/.test(f.nivel) ? `nivel ${f.nivel}` : `nivel: ${f.nivel.toLowerCase()}`) : ''].filter(Boolean).join(' · '))}</p>${f.pista ? `<p class="piensa"><b>La pista:</b> ${esc(f.pista)}</p>` : ''}
   <div class="da"><h3>🎁 Qué te da</h3>${f.icono ? `<div class="objeto">${dibujo(f.icono, 72, 72)}</div>` : ''}<dl>${da.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${f.premio_ya ? '' : '<p class="f-meta">Premio propuesto: falta programarlo y ajustar las cifras.</p>'}</div>
@@ -602,7 +614,7 @@ function abreEnviar() {
   $('#borra').onclick = () => { if (confirm('¿Borrar todas tus respuestas?')) { votos = {}; guarda.pon('bestiario-votos', votos); d.close(); pintaRejilla(); } };
 }
 function arranca() {
-  const NUM = { inicio: '', turno: deTurno().length, marcha: quedan().length, eventos: porElegir().length, invencion: D.inventos.filter((i) => !i.aprobada).length, hecho: hechas().length };
+  const NUM = { inicio: '', turno: deTurno().length, cerradas: cerradas().length, marcha: quedan().length, eventos: porElegir().length, invencion: D.inventos.filter((i) => !i.aprobada).length, hecho: hechas().length };
   $('#grupos').innerHTML = GRUPOS.map(([g, t]) => `<button type="button" class="chip" data-g="${g}" aria-pressed="false">${t}<small>${NUM[g] ?? deGrupo(g).length}</small></button>`).join('');
   $('#zona').innerHTML = '<option value="">Todas las zonas</option>' + Object.entries(D.zonas).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
   $('#rareza').innerHTML = '<option value="">Todas las rarezas</option>' + Object.entries(D.rarezas).map(([k, t]) => `<option value="${k || 'sin'}">${esc(t)}</option>`).join('');
